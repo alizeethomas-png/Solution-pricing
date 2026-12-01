@@ -163,7 +163,7 @@
     var ind = c.industry && FX.industries.filter(function (i) { return i.id === c.industry; })[0];
     var h = '<h1 class="sx-h2">Tell us about your business</h1><p class="sx-sub">A few quick questions on one page. We use your answers to suggest options, and you can change them any time.</p>';
     h += q("Region", "region", FX.regions.map(function (r) { return { id: r.id, n: r.name }; }), c.region, "cep-tiles cep-tiles--region");
-    h += q("Company size", "size", FX.sizes.map(function (z) { return { id: z.id, n: z.who, s: z.range }; }), c.size, "cep-tiles");
+    h += q("Company size", "size", FX.sizes.map(function (z) { return { id: z.id, n: z.range, s: z.who }; }), c.size, "cep-tiles");
     h += industryFieldset(c.industry);
     var common = ind && ind.common && ind.common.length ? ind.common : [];
     var gcard = function (g) {
