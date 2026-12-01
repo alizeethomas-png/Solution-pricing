@@ -481,7 +481,8 @@
     if (pbtn && (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "ArrowLeft" || e.key === "ArrowUp")) {
       e.preventDefault();
       var goYr = (e.key === "ArrowRight" || e.key === "ArrowDown");
-      var next = document.getElementById(goYr ? "pt-opt-yr" : "pt-opt-mo");
+      var group = pbtn.closest(".period-toggle");
+      var next = group ? group.querySelector('.period-toggle__btn[data-v="' + (goYr ? "yr" : "mo") + '"]') : null;
       if (next && CEP.act.periodSet) CEP.act.periodSet(next);
       return;
     }

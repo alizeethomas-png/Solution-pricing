@@ -1160,3 +1160,55 @@ input[type="password"]:focus { border-color: var(--sx-accent); }
   .cep-cloud-toggle .sx-seg { width: 100%; }
   .cep-cloud-toggle .sx-seg button { flex: 1 1 auto; }
 }
+.sx-cb .cep-cmp-ctl { margin-top: var(--space-content-md, 16px); }
+.cep-usage { margin-top: var(--space-content-md, 16px); }
+.cep-usage .sx-h4 { margin: 0 0 var(--space-interactive-xs, 8px); }
+.cep-est-period {
+  display: flex;
+  justify-content: flex-end;
+  margin: var(--space-content-md, 16px) 0 var(--space-content-sm, 12px);
+}
+.cep-addons.sx-mods {
+  margin-top: 0;
+  gap: var(--space-content-sm, 12px);
+}
+.cep-addons .sx-mod {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.cep-addons .sx-mod__t { align-items: center; text-align: center; }
+.cep-payq.sx-q { text-align: center; }
+.cep-payq .sx-q__l {
+  font-family: var(--font-family-body, "Salesforce Sans", Arial, sans-serif);
+  font-weight: var(--font-weight-bold, 700);
+  font-size: var(--font-size-24, 24px);
+  line-height: var(--font-line-height-snug, 1.25);
+  color: var(--color-on-surface-1, #001E5B);
+  margin-bottom: var(--space-interactive-2xs, 4px);
+}
+.cep-payq .cep-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 0;
+}
+.cep-payq .cep-tiles .sx-opt { flex: none; width: 100%; }
+.cep-pay-ico {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  margin-bottom: var(--space-interactive-2xs, 4px);
+}
+.cep-payq .sx-opt em {
+  font-style: normal;
+  font-size: var(--font-size-12, 12px);
+  color: var(--color-orange-30, #5F3E02);
+  font-weight: var(--font-weight-bold, 700);
+}
+.cep-payq .sx-opt.is-off {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+@media (max-width: 767px) {
+  .cep-payq .cep-tiles { grid-template-columns: 1fr; }
+}

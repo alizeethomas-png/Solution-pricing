@@ -692,17 +692,27 @@
       eds = E.suiteEds(s.ctx.cloud).filter(function (id) { return !s.ctx.industry || E.suiteHas(s.ctx.industry, s.ctx.cloud, id); });
     }
     if (eds.indexOf(e.id) < 0) eds = eds.concat([e.id]);
-    h += '<div class="sx-cb"><h2 class="sx-h4" style="margin-top:0">Edition and users (seats)</h2><div class="sx-seg" role="group" aria-label="Edition">' + eds.map(function (id) { return '<button aria-pressed="' + (id === e.id) + '" data-act="chooseEd" data-id="' + id + '">' + esc(short(CEP.viewEd(id))) + "</button>"; }).join("") + "</div>" +
-      '<div class="sx-row" style="margin-top:16px"><div><label class="sx-lbl" for="seats">Users (seats)</label>' + stepper("seats", sel.seats, "users (seats)") + "</div>" +
-      (e.billing.indexOf("monthly") >= 0 ? '<div><span class="sx-lbl" id="b2">How you’re billed</span><div class="sx-seg" role="group" aria-labelledby="b2"><button aria-pressed="' + (s.pub.billing === "annual") + '" data-act="billing" data-v="annual">Annual</button><button aria-pressed="' + (s.pub.billing === "monthly") + '" data-act="billing" data-v="monthly">Monthly</button></div></div>' : '<div><span class="sx-lbl">How you’re billed</span><p class="sx-mod__d">Annual contract</p></div>') + "</div>";
+    h += '<div class="sx-cb"><h2 class="sx-h4" style="margin-top:0">Edition and users (seats)</h2><div class="sx-seg" role="group" aria-label="Edition">' + eds.map(function (id) { return '<button aria-pressed="' + (id === e.id) + '" data-act="chooseEd" data-id="' + id + '">' + esc(short(CEP.viewEd(id))) + "</button>"; }).join("") + "</div>";
+    h += '<div class="sx-row cep-cmp-ctl"><div class="cep-inline"><label class="sx-lbl" for="seats">Users seats</label>' + stepper("seats", sel.seats, "users seats", { hideUnit: true }) + "</div>" + (est.priceable ? CEP.segPeriodToggle("pt-est-seats") : "") + "</div>";
+    var showUsage = s.ctx.goals.indexOf("g_ai") >= 0 || s.pub.actions > 0 || s.pub.accepted.afaddon !== undefined;
+    if (showUsage) {
+      var usageTip = "";
+      if (est.credits) {
+        var cc = est.credits;
+        usageTip = "Annual need: " + E.credits(cc.annual) + " Flex Credits (" + E.num(s.pub.actions) + " × 20 × 12). Covered by credits included with " + e.name + ": " + E.credits(cc.covered) + " of " + E.credits(cc.included) + ". Incremental: " + E.credits(cc.incremental) + " → " + cc.packs + " × 100K packs at $500 each = " + (est.priceable ? CEP.pt(cc.cost) : "not priced") + (CEP.isMo() && est.priceable ? " (monthly equivalent of " + E.money(cc.cost) + "/yr)" : "") + ". Your input, not a forecast. Size usage in detail with the public Flex Credit Pricing Calculator (opens in a new tab).";
+      }
+      h += '<div class="cep-usage"><h2 class="sx-h4">AI agent usage</h2>';
+      if (E.isSmb(e.id)) h += CEP.note("w", "AI agents aren’t available on " + esc(e.name) + ". Choose a Core or higher CRM edition to include agent usage, or set usage to 0.");
+      h += '<div class="cep-inline"><label class="sx-lbl" for="actions">Agent Actions per Month</label>' + (usageTip ? CEP.infoTip("Agent Actions per Month", usageTip) : "") + stepper("actions", s.pub.actions || 0, "agent actions per month", { hideUnit: true }) + "</div></div>";
+    }
     est.lines.forEach(function (l) { if (l.warn) h += CEP.note("w", esc(l.warn)); });
     est.notes.forEach(function (n) { h += CEP.note("", esc(n)); });
     h += "</div>";
-    // 2 main number + table
-    h += '<div class="sx-cb cep-total"><div class="sx-est__tot"><div class="sx-est__a"><span>' + (est.partial ? "Known subtotal (partial)" : (CEP.isMo() ? "Estimated monthly total" : "Estimated annual total")) + "</span><strong>" + (est.priceable ? E.money(CEP.pv(est.knownAnnual)) : "Not priced") + "</strong><small>" + (est.priceable ? CEP.perLbl() + " · " + CEP.billNote(e.billing.indexOf("monthly") >= 0 && s.pub.billing === "monthly") + (CEP.isMo() ? " · " + E.money(est.knownAnnual) + "/yr" : " · about " + E.money(est.monthly) + "/mo") + " · USD · excludes taxes" : esc(est.unpricedWhy)) + "</small></div><div class=\"cep-tot-r\">" + CEP.status(est.status) + (est.priceable ? CEP.periodToggle("pt-est") : "") + "</div></div>";
+    h += '<div class="cep-total">';
+    if (est.priceable) h += '<div class="cep-est-period">' + CEP.segPeriodToggle("pt-est") + "</div>";
     if (est.partial && est.hasFrom && !est.unknown.length) h += CEP.note("w", "<strong>Includes a starting price.</strong> MuleSoft is published as “from” a price, so your final cost may be higher.");
     if (est.partial && est.unknown.length) h += CEP.note("w", "<strong>Not included in the total:</strong> " + est.unknown.map(esc).join(", ") + ". These aren’t $0. They need a price from Sales or a compatible edition.");
-    h += '<div class="sx-tblw sx-mt"><table class="sx-tbl sx-tbl--est"><caption class="sx-vh">Estimate line items</caption><thead><tr><th scope="col">Item</th><th scope="col">Quantity</th><th scope="col">' + (CEP.isMo() ? "Monthly" : "Annual") + '</th></tr></thead><tbody>';
+    h += '<div class="sx-tblw' + (est.priceable ? "" : " sx-mt") + '"><table class="sx-tbl sx-tbl--est"><caption class="sx-vh">Estimate line items</caption><thead><tr><th scope="col">Item</th><th scope="col">Quantity</th><th scope="col">' + (CEP.isMo() ? "Monthly" : "Annual") + '</th></tr></thead><tbody>';
     h += sect("Software (recurring)");
     est.lines.filter(function (l) { return l.cat === "software"; }).forEach(function (l) { h += lineRow(l); });
     if (est.lines.some(function (l) { return l.cat === "consumption"; })) { h += sect("Usage (variable)"); est.lines.filter(function (l) { return l.cat === "consumption"; }).forEach(function (l) { h += lineRow(l); }); }
@@ -717,10 +727,9 @@
     h += "</tbody></table></div></div>";
     CEP.track("estimate_rendered", { known: est.knownAnnual, partial: est.partial });
     if (est.partial) CEP.track("estimate_partial", { unknown: est.unknown });
-    // 3 add-ons (below the main number)
     var rel = relevantModules(e.id);
     if (rel.length) {
-      h += '<div class="sx-cb"><h2 class="sx-h4" style="margin-top:0">Add-ons</h2><p class="sx-mod__d">Suggested from your goals. Nothing is added until you include it.</p><div class="sx-mods">' + rel.map(function (m) {
+      h += '<h2 class="sx-h4">Suggested add-ons</h2><div class="sx-mods cep-addons">' + rel.map(function (m) {
         var inc = m.includedIn && m.includedIn.indexOf(e.id) >= 0, ok = CEP.modOk(m, e.id);
         var on = ok && s.pub.accepted[m.id] !== undefined;
         var up = E.modUnitPrice(m, e);
@@ -732,27 +741,15 @@
         var declined = s.pub.declined[m.id] && !on && ok && m.goalName ? '<p class="sx-gl__w">Not included, so “' + esc(m.goalName) + "” stays not fully covered.</p>" : "";
         var unavailable = !ok && !inc ? '<p class="sx-gl__w">Not available with ' + esc(e.name) + ". It is not selected and is excluded from the total.</p>" : "";
         return '<div class="sx-mod' + (on ? " is-on" : "") + (ok ? "" : " is-off") + '"' + (ok ? "" : ' aria-disabled="true"') + '><div class="sx-mod__t"><strong>' + esc(m.name) + '</strong><span class="sx-mod__d">' + why + esc(m.why) + '</span><span class="sx-mod__p">' + price + " " + (m.status !== "illustrative" ? CEP.status(m.status) : "") + "</span>" + qty + declined + unavailable + '</div><div class="sx-mod__a">' + act + "</div></div>";
-      }).join("") + "</div></div>";
+      }).join("") + "</div>";
     }
-    // 4 AI usage
-    var showUsage = s.ctx.goals.indexOf("g_ai") >= 0 || s.pub.actions > 0 || s.pub.accepted.afaddon !== undefined;
-    if (showUsage) {
-      h += '<div class="sx-cb"><h2 class="sx-h4" style="margin-top:0">AI agent usage (variable)</h2>';
-      if (E.isSmb(e.id)) h += CEP.note("w", "AI agents aren’t available on " + esc(e.name) + ". Choose a Core or higher CRM edition to include agent usage, or set usage to 0.");
-      h += '<label class="sx-lbl" for="actions">Agent actions per month</label>' + stepper("actions", s.pub.actions || 0, "actions/mo");
-      if (est.credits) {
-        var cc = est.credits;
-        h += '<ul class="sx-calc__l"><li>Annual need: <strong>' + E.credits(cc.annual) + "</strong> Flex Credits (" + E.num(s.pub.actions) + " × 20 × 12)</li><li>Covered by credits included with " + esc(e.name) + ": <strong>" + E.credits(cc.covered) + "</strong> of " + E.credits(cc.included) + "</li><li>Incremental: <strong>" + E.credits(cc.incremental) + "</strong> → " + cc.packs + " × 100K packs at $500 each = <strong>" + (est.priceable ? CEP.pt(cc.cost) : "not priced") + "</strong>" + (CEP.isMo() && est.priceable ? " (monthly equivalent of " + E.money(cc.cost) + "/yr)" : "") + "</li></ul>";
-        h += '<p class="sx-fine">Your input, not a forecast. Size usage in detail with the <a href="' + FX.links.flexCalculator + '" target="_blank" rel="noopener noreferrer">public Flex Credit Pricing Calculator ' + CEP.ic.ext + "</a> (opens in a new tab).</p>";
-      }
-      h += "</div>";
-    }
-    // 5 buying model
     if (est.credits && est.credits.incremental > 0) {
-      h += '<div class="sx-cb"><h2 class="sx-h4" style="margin-top:0">How you’d pay for usage</h2><div class="sx-bill">' + FX.buyingModels.map(function (b) {
+      var BM_ICON = { payg: "payg.png", prepurchase: "pre-purchase.png", precommit: "pre-commit.png" };
+      h += '<fieldset class="sx-q cep-payq"><legend class="sx-q__l">How do you pay for usage?</legend><div class="cep-tiles">' + FX.buyingModels.map(function (b) {
         var chk = E.buyingModelCheck(b.id, e.id, s.pub.accepted, true);
-        return '<button class="sx-bm' + (s.pub.model === b.id ? " is-on" : "") + (chk.ok ? "" : " is-off") + '" data-act="model" data-id="' + b.id + '" aria-pressed="' + (s.pub.model === b.id) + '"' + (chk.ok ? "" : ' aria-disabled="true" data-allow-disabled') + "><strong>" + esc(b.name) + "</strong>" + esc(b.desc) + (chk.ok ? "" : "<em>" + esc(chk.reasons.join(" ")) + " Try " + chk.alternative + ".</em>") + "</button>";
-      }).join("") + '</div><p class="sx-fine">Salesforce publishes no list-price difference between these models, so the total doesn’t change. No discount is implied.</p></div>';
+        var ico = BM_ICON[b.id] ? '<img class="cep-pay-ico" src="../assets/buying-model-icons/' + BM_ICON[b.id] + '" alt="" />' : "";
+        return '<button type="button" class="sx-opt' + (s.pub.model === b.id ? " is-on" : "") + (chk.ok ? "" : " is-off") + '" data-act="model" data-id="' + b.id + '" aria-pressed="' + (s.pub.model === b.id) + '"' + (chk.ok ? "" : ' aria-disabled="true" data-allow-disabled') + ">" + ico + '<span class="sx-opt__n">' + esc(b.name) + '</span><span class="sx-opt__s">' + esc(b.desc) + "</span>" + (chk.ok ? "" : "<em>" + esc(chk.reasons.join(" ")) + " Try " + chk.alternative + ".</em>") + "</button>";
+      }).join("") + "</div></fieldset>";
     }
     h += '<details class="sx-det sx-det--box"><summary>Assumptions and price details</summary><ul>' + est.assumptions.map(function (a) { return "<li>" + esc(a) + "</li>"; }).join("") + "<li>Price source: " + esc(FX.meta.priceSource) + ". Status: illustrative list price, not approved for customer use.</li></ul></details>";
     h += stepNav(bk[0], bk[1], null, null);
