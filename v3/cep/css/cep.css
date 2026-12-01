@@ -450,6 +450,26 @@
 .cep-inline { display: flex; align-items: center; gap: 10px; }
 .cep-inline .sx-lbl { margin: 0; }
 .cep-cmp thead th small { display: block; font: 700 12px var(--sx-body); color: var(--color-teal-40, #056764); margin-top: 2px; }
+.cep-cmp thead th:not(:first-child),
+.cep-cmp tbody td:not(:first-child) { text-align: center; }
+.cep-cmp thead th:first-child,
+.cep-cmp tbody th { text-align: left; }
+.cep-dash {
+  color: var(--color-on-surface-4, #747474);
+  font-weight: 700;
+  font-size: var(--font-size-16, 16px);
+}
+.cep-cmp-info {
+  font: 400 13px/1.35 var(--sx-body);
+  color: var(--color-on-surface-3, #444444);
+}
+.cep-th-lab small {
+  display: block;
+  font: 400 13px var(--sx-body);
+  color: var(--color-on-surface-4, #747474);
+  font-weight: 400;
+  margin-top: 2px;
+}
 .cep-cmp-ed {
   display: block;
   font: 700 20px var(--sx-display);
@@ -460,6 +480,7 @@
 .cep-cmp-hsel {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   margin-top: 6px;
   font: 700 12px var(--sx-body);
@@ -695,7 +716,7 @@ input[type="password"] { font: 400 16px var(--sx-body); color: var(--sx-text); b
 input[type="password"]:focus { border-color: var(--sx-accent); }
 .cep-opts--sm.cep-opts--ind4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 767px) { .cep-opts--sm.cep-opts--ind4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.cep-cmp thead .cep-badge { display: block; width: fit-content; font: 700 12px/1.4 var(--sx-body); padding: 1px 8px; margin: 6px 0 0; }
+.cep-cmp thead .cep-badge { display: block; width: fit-content; font: 700 12px/1.4 var(--sx-body); padding: 1px 8px; margin: 6px auto 0; }
 /* v4.2: subtitle in the theme's link blue (Electric Blue 30), distinct from the navy title; 5.6:1 on the hero gradient */
 .cep-home__h2 { color: var(--color-link, #022AC0); font-weight: 600; }
 

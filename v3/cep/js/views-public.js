@@ -382,7 +382,11 @@
       return (rec && x.id === rec.id ? " is-rec" : "") + (x.missing ? " is-miss" : "") + (!x.missing && x.id === chosen ? " is-sel" : "");
     }
     var feats = (window.CEP_SUITES && window.CEP_SUITES.featureMatrix) ? window.CEP_SUITES.featureMatrix(c.industry, c.cloud) : [];
-    var featLimit = (window.CEP_SUITES && window.CEP_SUITES.FEATURE_PREVIEW) || 7;
+    var featLimit = (window.CEP_SUITES && window.CEP_SUITES.FEATURE_PREVIEW) || 6;
+    var previewFeats = (window.CEP_SUITES && window.CEP_SUITES.pickPreviewFeatures) ? window.CEP_SUITES.pickPreviewFeatures(feats, c.goals) : feats.slice(0, featLimit);
+    var previewIds = {};
+    previewFeats.forEach(function (f) { previewIds[f.id] = 1; });
+    var moreFeats = feats.filter(function (f) { return !previewIds[f.id]; });
     var featAll = !!(s.view && s.view.featAll);
     function suiteColName(x) {
       if (!x.missing && x.edition && x.edition.name) return x.edition.name;
@@ -390,68 +394,121 @@
       var tier = tk === "max" ? "Max" : tk === "advanced" ? "Advanced" : "Core";
       return indName ? (indName + " " + tier) : tier;
     }
-    h += '<div class="sx-tblw cep-cmpw"><table class="sx-tbl cep-cmp' + (featAll ? " is-feat-all" : "") + '" id="cep-cmp-tbl"><caption class="sx-vh">' + esc(cmpTitle) + '. Feature status is included, partially included, or not included.</caption><thead><tr><th scope="col" aria-label="Suite"></th>' + show.map(function (x) {
+    function headerPrice(x) {
+      if (x.missing) return "";
+      if (!priced) return '<span class="cep-tailored">' + (ent ? "Tailored" : "Priced by Sales") + "</span>";
+      var tiers = x.edition && x.edition.priceTiers;
+      var unit = CEP.isMo() ? "user/month" : "user/year";
+      if (tiers && tiers.length > 1) {
+        return tiers.map(function (p) {
+          return '<strong class="cep-cmp-p">' + E.money(CEP.uv(p.price)) + "</strong><small>" + esc(p.label) + "</small>";
+        }).join("") + "<small>" + esc(unit) + "</small>";
+      }
+      return '<strong class="cep-cmp-p">' + E.money(CEP.uv(x.perUser)) + "</strong><small>" + esc(unit) + "</small>";
+    }
+    var dash = '<span class="cep-dash" aria-hidden="true">—</span>';
+    function markCheck(lab) { return CEP.ic.check + '<span class="sx-vh">' + esc(lab) + "</span>"; }
+    function markDash(lab) { return dash + '<span class="sx-vh">' + esc(lab) + "</span>"; }
+    function markInfo(txt) { return '<span class="cep-cmp-info">' + esc(txt) + "</span>"; }
+    h += '<div class="sx-tblw cep-cmpw"><table class="sx-tbl cep-cmp' + (featAll ? " is-feat-all" : "") + '" id="cep-cmp-tbl"><caption class="sx-vh">' + esc(cmpTitle) + ". Feature status is included, not included, or a short limit when it differs.</caption><thead><tr><th scope=\"col\" aria-label=\"Suite\"></th>" + show.map(function (x) {
       var isRec = rec && x.id === rec.id;
       var name = suiteColName(x);
       var on = !x.missing && x.id === chosen;
       var selAttr = on ? ' aria-current="true"' : "";
       return '<th scope="col" class="' + colCls(x).trim() + '"' + selAttr + '><span class="cep-cmp-ed">' + esc(name) + "</span>" +
+        headerPrice(x) +
         (!x.missing && x.edition && x.edition.suiteVariant ? "<small>" + esc(x.edition.suiteVariant) + "</small>" : "") +
         (isRec ? '<span class="cep-badge">★ Recommended</span>' : "") +
         (on ? '<span class="cep-cmp-hsel">' + CEP.ic.check + " Selected</span>" : "") +
         "</th>";
     }).join("") + "</tr></thead><tbody>";
-    function trow(label, f, tip) {
-      return '<tr><th scope="row"><span class="cep-th-lab">' + esc(label) + (tip ? CEP.infoTip(label, tip) : "") + "</span></th>" + show.map(function (x) { return '<td class="' + colCls(x).trim() + '">' + (x.missing ? missingWhy(c.industry, c.cloud, x.id) : f(x)) + "</td>"; }).join("") + "</tr>";
+    function trow(label, f, tip, cls) {
+      var extra = cls ? ' class="' + cls + '"' : "";
+      return "<tr" + extra + '><th scope="row"><span class="cep-th-lab">' + esc(label) + (tip ? CEP.infoTip(label, tip) : "") + "</span></th>" + show.map(function (x) { return '<td class="' + colCls(x).trim() + '">' + (x.missing ? missingWhy(c.industry, c.cloud, x.id) : f(x)) + "</td>"; }).join("") + "</tr>";
     }
-    function priceCell(x) {
-      if (!priced) return '<span class="cep-tailored">' + (ent ? "Tailored" : "Priced by Sales") + "</span>";
-      var tiers = x.edition.priceTiers;
-      if (tiers && tiers.length > 1) {
-        return tiers.map(function (p) {
-          return '<strong class="cep-cmp-p">' + E.money(CEP.uv(p.price)) + "</strong><small>" + esc(p.label) + "</small>";
-        }).join("") + "<small>" + CEP.perUnitLbl("user seat") + "</small>";
-      }
-      return '<strong class="cep-cmp-p">' + E.money(CEP.uv(x.perUser)) + "</strong><small>" + CEP.perUnitLbl("user seat") + "</small><small>" + CEP.pt(x.baseAnnual) + " for " + E.num(x.seats) + " users seats</small>";
+    function featRow(feat, extraCls) {
+      return '<tr class="cep-feat-row' + (extraCls ? " " + extraCls : "") + '"><th scope="row"><span class="cep-th-lab">' + esc(feat.name) + (FEATURE_TIPS[feat.name] ? CEP.infoTip(feat.name, FEATURE_TIPS[feat.name]) : "") + "</span></th>" + show.map(function (x) {
+        var tk = (window.CEP_SUITES && window.CEP_SUITES.tierKey(x.id)) || "core";
+        var cell = feat.cells[tk];
+        if (x.missing) return '<td class="' + colCls(x).trim() + '">' + missingWhy(c.industry, c.cloud, x.id) + "</td>";
+        if (!cell || cell.status === "none") return '<td class="' + colCls(x).trim() + '">' + markDash("Not included") + "</td>";
+        if (cell.status === "included") return '<td class="' + colCls(x).trim() + '">' + markCheck("Included") + "</td>";
+        return '<td class="' + colCls(x).trim() + '">' + markInfo(cell.variant || "Limited") + "</td>";
+      }).join("") + "</tr>";
     }
-    h += trow("Price", priceCell, ROW_TIPS.Price);
-    h += trow("Goals covered", function (x) { return "<strong>" + x.full + " of " + x.rows.length + "</strong> on its own" + (x.reach > x.full ? "<small>" + x.reach + " with add-ons</small>" : ""); }, ROW_TIPS["Goals covered"]);
     c.goals.forEach(function (gid) {
       var g = E.goal(gid);
       h += trow(g.name, function (x) {
         var r = x.rows.filter(function (rr) { return rr.goal.id === gid; })[0];
-        return '<span class="sx-lv">' + (r.base === "full" ? CEP.ic.check + " Covered" : r.base === "partial" ? CEP.ic.part + " Partly" : CEP.ic.cross + " Not covered") + "</span>" + (r.fixes.length ? "<small>Needs " + r.fixes.map(function (f) { return esc(E.mod(f).name); }).join(", ") + "</small>" : (r.needsUpgrade ? "<small>Needs a higher edition</small>" : ""));
+        if (!r || r.base === "gap") return markDash("Not covered");
+        if (r.base === "full") return markCheck("Covered");
+        var info = (r.fixes && r.fixes[0] && E.mod(r.fixes[0]) && E.mod(r.fixes[0]).name) || (r.needsUpgrade ? "Higher edition" : "Partial");
+        return markInfo(info);
       }, g.desc);
     });
-    if (feats.length) {
-      h += '<tr class="cep-cmp-sec"><th scope="row"><span class="cep-th-lab">Included' + CEP.infoTip("Included", ROW_TIPS.Included) + '</span></th>' +
-        show.map(function (x) { return '<td class="' + colCls(x).trim() + '"><span class="cep-inc-lab">Included</span></td>'; }).join("") + "</tr>";
-      feats.forEach(function (feat, i) {
-        var end = (feats.length <= featLimit && i === feats.length - 1) ? " cep-feat-block-end" : "";
-        h += '<tr class="cep-feat-row' + (i >= featLimit ? " cep-feat-row--more" : "") + end + '"><th scope="row"><span class="sx-vh">' + esc(feat.name) + "</span></th>" + show.map(function (x) {
-          var tk = (window.CEP_SUITES && window.CEP_SUITES.tierKey(x.id)) || "core";
-          var cell = feat.cells[tk];
-          if (x.missing || !cell) return '<td class="' + colCls(x).trim() + '"></td>';
-          var ic = cell.status === "included" ? CEP.ic.check : (cell.status === "partial" ? CEP.ic.part : CEP.ic.cross);
-          var lab = cell.status === "included" ? "Included" : (cell.status === "partial" ? "Partially included" : "Not included");
-          var item = cell.name || feat.name;
-          return '<td class="' + colCls(x).trim() + '"><span class="cep-fst">' + ic + '<span class="sx-vh">' + lab + "</span>" +
-            "<span class=\"cep-fst__n\">" + esc(item) + "</span></span></td>";
-        }).join("") + "</tr>";
-      });
-      if (feats.length > featLimit) {
-        var togLab = featAll ? "Show less" : "Show all";
-        var togBtn = '<button type="button" class="sx-link cep-feat-toggle" id="cep-feat-toggle" data-act="toggleFeats" aria-expanded="' + featAll + '" aria-controls="cep-cmp-tbl">' + togLab + ' <i class="icon icon--chevrondown" aria-hidden="true"></i></button>';
-        h += '<tr class="cep-feat-more cep-feat-block-end"><th scope="row"></th>' +
-          show.map(function (x, i) { return '<td class="' + colCls(x).trim() + '">' + (i === 0 ? togBtn : "") + "</td>"; }).join("") + "</tr>";
-      }
+    previewFeats.forEach(function (feat, i) {
+      h += featRow(feat, i === previewFeats.length - 1 && !moreFeats.length ? "cep-feat-block-end" : "");
+    });
+    moreFeats.forEach(function (feat, i) {
+      h += featRow(feat, "cep-feat-row--more" + (i === moreFeats.length - 1 ? " cep-feat-block-end" : ""));
+    });
+    function techMark(vals) {
+      var present = [];
+      show.forEach(function (x, i) { if (!x.missing) present.push(vals[i]); });
+      var allSame = present.length && present.every(function (v) { return v === present[0]; });
+      return show.map(function (x, i) {
+        if (x.missing) return '<td class="' + colCls(x).trim() + '">' + missingWhy(c.industry, c.cloud, x.id) + "</td>";
+        var v = vals[i];
+        if (!v) return '<td class="' + colCls(x).trim() + '">' + markDash("Not included") + "</td>";
+        if (allSame) return '<td class="' + colCls(x).trim() + '">' + markCheck("Included") + "</td>";
+        return '<td class="' + colCls(x).trim() + '">' + markInfo(v) + "</td>";
+      }).join("");
     }
-    h += trow("Flex Credits included", function (x) { return x.edition.credits ? E.credits(x.edition.credits) + " per org/year" : '<span class="sx-na">None</span>'; }, ROW_TIPS["Flex Credits included"]);
-    h += trow("Data storage", function (x) { return x.edition.storage ? esc(x.edition.storage) : "—"; }, ROW_TIPS["Data storage"]);
-    h += trow("Slack", function (x) { return esc(x.edition.slack); }, ROW_TIPS.Slack);
-    h += trow("Billing", function (x) { return x.edition.billing.indexOf("monthly") >= 0 ? "Monthly or annual" : "Annual contract"; }, ROW_TIPS.Billing);
-    h += trow("Try first", function (x) { var t = FX.trials[x.id]; return t ? esc(t.name) + "<small>30 days</small>" : "—"; }, ROW_TIPS["Try first"]);
-    h += trow("Limitations", function (x) { return "<small>" + x.edition.limits.map(featLine).join("<br>") + "</small>"; }, ROW_TIPS.Limitations);
+    function techRow(label, values, tip, shared) {
+      var lab = label;
+      if (shared) lab = label;
+      return '<tr class="cep-feat-row cep-feat-row--more"><th scope="row"><span class="cep-th-lab">' + esc(lab) + (shared ? "<small>" + esc(shared) + "</small>" : "") + (tip ? CEP.infoTip(label, tip) : "") + "</span></th>" + values + "</tr>";
+    }
+    (function () {
+      var creds = show.map(function (x) { return (!x.missing && x.edition && x.edition.credits) ? E.credits(x.edition.credits) : ""; });
+      var same = creds.filter(Boolean);
+      var shared = same.length && same.every(function (v) { return v === same[0]; }) ? same[0] : "";
+      h += techRow("Flex Credits included", techMark(creds), ROW_TIPS["Flex Credits included"], shared);
+    })();
+    (function () {
+      var vals = show.map(function (x) { return (!x.missing && x.edition && x.edition.storage) ? String(x.edition.storage) : ""; });
+      var same = vals.filter(Boolean);
+      var shared = same.length && same.every(function (v) { return v === same[0]; }) ? same[0] : "";
+      h += techRow("Data storage", techMark(vals), ROW_TIPS["Data storage"], shared);
+    })();
+    (function () {
+      var vals = show.map(function (x) { return (!x.missing && x.edition && x.edition.slack) ? String(x.edition.slack) : ""; });
+      var same = vals.filter(Boolean);
+      var shared = same.length && same.every(function (v) { return v === same[0]; }) ? same[0] : "";
+      h += techRow("Slack", techMark(vals), ROW_TIPS.Slack, shared);
+    })();
+    (function () {
+      var vals = show.map(function (x) { return x.missing ? "" : (x.edition.billing.indexOf("monthly") >= 0 ? "Monthly or annual" : "Annual contract"); });
+      var same = vals.filter(function (v, i) { return !show[i].missing; });
+      var shared = same.length && same.every(function (v) { return v === same[0]; }) ? same[0] : "";
+      h += techRow("Billing", techMark(vals), ROW_TIPS.Billing, shared);
+    })();
+    (function () {
+      var vals = show.map(function (x) { var t = !x.missing && FX.trials[x.id]; return t ? t.name : ""; });
+      var same = vals.filter(Boolean);
+      var shared = same.length && same.every(function (v) { return v === same[0]; }) ? same[0] : "";
+      h += techRow("Try first", techMark(vals), ROW_TIPS["Try first"], shared);
+    })();
+    (function () {
+      var vals = show.map(function (x) { return (!x.missing && x.edition && x.edition.limits && x.edition.limits.length) ? x.edition.limits.join(" · ") : ""; });
+      var same = vals.filter(Boolean);
+      var shared = same.length && same.every(function (v) { return v === same[0]; }) ? same[0] : "";
+      h += techRow("Limitations", techMark(vals), ROW_TIPS.Limitations, shared);
+    })();
+    var togLab = featAll ? "Show fewer features" : "Show more features";
+    var togBtn = '<button type="button" class="cep-feat-toggle" id="cep-feat-toggle" data-act="toggleFeats" aria-expanded="' + featAll + '" aria-controls="cep-cmp-tbl"><span class="cep-feat-toggle__label">' + togLab + '</span> <i class="icon icon--chevrondown" aria-hidden="true"></i></button>';
+    h += '<tr class="cep-feat-more cep-feat-block-end"><th scope="row">' + togBtn + "</th>" +
+      show.map(function (x) { return '<td class="' + colCls(x).trim() + '"></td>'; }).join("") + "</tr>";
     h += '<tr class="cep-cmp-act"><th scope="row"></th>' + show.map(function (x) {
       if (x.missing) return '<td class="is-miss"></td>';
       var on = x.id === chosen;
@@ -464,8 +521,8 @@
     h += "</tbody></table></div>";
     h += '<p class="cep-feat-legend">' +
       "<span>" + CEP.ic.check + "<span>Included</span></span>" +
-      "<span>" + CEP.ic.part + "<span>Partially included</span></span>" +
-      "<span>" + CEP.ic.cross + "<span>Not included</span></span>" +
+      "<span><span class=\"cep-dash\" aria-hidden=\"true\">—</span><span>Not included</span></span>" +
+      "<span><span class=\"cep-cmp-info\">Limit or plan</span><span>when it differs</span></span>" +
       "</p>";
     h += '<p class="sx-fine">' + (ent ? "Enterprise pricing is tailored by Sales. Public list prices are on the packaged editions page." : "Source: Portfolio 2.0 Product Explorer industry BOMs. Illustrative list prices for research; not a quote. Excludes taxes.") + "</p>";
     h += stepNav("#/explore", "Back", null, null);
@@ -493,7 +550,7 @@
     if (tbl) tbl.classList.toggle("is-feat-all", on);
     if (el) {
       el.setAttribute("aria-expanded", on ? "true" : "false");
-      el.innerHTML = (on ? "Show less" : "Show all") + ' <i class="icon icon--chevrondown" aria-hidden="true"></i>';
+      el.innerHTML = '<span class="cep-feat-toggle__label">' + (on ? "Show fewer features" : "Show more features") + '</span> <i class="icon icon--chevrondown" aria-hidden="true"></i>';
     }
   };
   A.pickEd = function (el) {
@@ -509,6 +566,7 @@
     if (!s.pub.ed) { CEP.toast("Choose an option first"); return; }
     s.pub.origin = "guided"; CEP.track("next_step_selected", { next: "customize", edition: s.pub.ed }); CEP.save(); CEP.go("#/estimate");
   };
+  A.toNextSteps = function () { CEP.go("#/next"); };
   A.chooseEd = function (el) { // used by the editions page and the Customize edition switcher
     var id = el.getAttribute("data-id"), s = S(), prev = s.pub.ed;
     s.pub.ed = id; s.pub.edPicked = true; if (!s.pub.seats) { var sz = E.size(s.ctx.size); s.pub.seats = sz ? sz.seats : 10; }
@@ -619,7 +677,7 @@
         '<h2 class="sx-h4">What happens next</h2><ol><li>You share your goals and contact details. You choose exactly what’s shared.</li><li>A specialist reviews your goals and current systems with you.</li><li>You get tailored pricing, including volume and commitment options, plus a trial or proof of concept if you want one.</li></ol>' +
         '<div class="sx-btnrow sx-mt"><a class="sf-cta sf-cta--primary sf-cta--hero" href="#/handoff" data-act="next" data-v="sales" data-allow-disabled>Talk to Sales</a></div></div>';
       hh += '<p class="sx-fine">Not 1,000+ employees? <a href="#/explore">Change company size</a> to see an estimate.</p>';
-      hh += stepNav(bk[0], bk[1], "#/next", "Next steps");
+      hh += stepNav(bk[0], bk[1], null, null);
       CEP.track("estimate_rendered", { enterprise: true, tailored: true });
       return CEP.page(hh, { rail: true, crumbs: CEP.crumbs(STEPS, 2) });
     }
@@ -698,7 +756,7 @@
       }).join("") + '</div><p class="sx-fine">Salesforce publishes no list-price difference between these models, so the total doesn’t change. No discount is implied.</p></div>';
     }
     h += '<details class="sx-det sx-det--box"><summary>Assumptions and price details</summary><ul>' + est.assumptions.map(function (a) { return "<li>" + esc(a) + "</li>"; }).join("") + "<li>Price source: " + esc(FX.meta.priceSource) + ". Status: illustrative list price, not approved for customer use.</li></ul></details>";
-    h += stepNav(bk[0], bk[1], "#/next", "Next steps");
+    h += stepNav(bk[0], bk[1], null, null);
     return CEP.page(h, { rail: true, crumbs: CEP.crumbs(STEPS, 2) });
   };
 

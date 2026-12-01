@@ -144,10 +144,10 @@ t("Missing tiers are null cells, not 'not included'", function () {
   eq(base.cells.advanced, null);
   eq(base.cells.max.status, "included");
 });
-t("Feature rows carry a data-module priority and preview 7", function () {
-  eq(SU.FEATURE_PREVIEW, 7);
+t("Feature rows carry a data-module priority and preview 6", function () {
+  eq(SU.FEATURE_PREVIEW, 6);
   var rows = SU.featureMatrix("health", "crm");
-  ok(rows.length > 7);
+  ok(rows.length > 6);
   rows.forEach(function (r, i) {
     ok(typeof r.priority === "number", r.name);
     if (i) ok(r.priority >= rows[i - 1].priority, r.name + " order");
@@ -155,6 +155,13 @@ t("Feature rows carry a data-module priority and preview 7", function () {
   eq(rows[0].name, "Health Cloud");
   eq(rows[1].name, "Tableau Next Consumer");
   eq(rows[2].name, "Tableau Next Creator");
+});
+t("Preview features prefer goal tags and suite progression", function () {
+  var rows = SU.featureMatrix("fsc", "crm");
+  var pick = SU.pickPreviewFeatures(rows, ["g_sales"]);
+  eq(pick.length, 6);
+  ok(pick.some(SU.featureDiffers), "at least one row differs across suites");
+  ok(pick.some(function (r) { return /Cloud$|Enablement|Sales Insights|Account Research|Maps|Contracts|Momentum|Sales Emails/.test(r.name); }));
 });
 t("Not-included and not-covered share one red X (gap === cross)", function () {
   /* Icon markup lives in core.js; matrix statuses still distinguish none vs included. */
