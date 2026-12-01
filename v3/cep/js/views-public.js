@@ -699,7 +699,7 @@
     }
     if (eds.indexOf(e.id) < 0) eds = eds.concat([e.id]);
     h += '<div class="sx-cb"><h2 class="sx-h4" style="margin-top:0">Edition and users (seats)</h2><div class="sx-seg" role="group" aria-label="Edition">' + eds.map(function (id) { return '<button aria-pressed="' + (id === e.id) + '" data-act="chooseEd" data-id="' + id + '">' + esc(short(CEP.viewEd(id))) + "</button>"; }).join("") + "</div>";
-    h += '<div class="sx-row cep-cmp-ctl"><div class="cep-inline"><label class="sx-lbl" for="seats">Users seats</label>' + stepper("seats", sel.seats, "users seats", { hideUnit: true }) + "</div>" + (est.priceable ? CEP.segPeriodToggle("pt-est-seats") : "") + "</div>";
+    h += '<div class="sx-row cep-cmp-ctl"><div class="cep-inline"><label class="sx-lbl" for="seats">Users seats</label>' + stepper("seats", sel.seats, "users seats", { hideUnit: true }) + "</div></div>";
     var showUsage = s.ctx.goals.indexOf("g_ai") >= 0 || s.pub.actions > 0 || s.pub.accepted.afaddon !== undefined;
     if (showUsage) {
       var usageTip = "";
@@ -718,16 +718,16 @@
     if (est.priceable) h += '<div class="cep-est-period">' + CEP.segPeriodToggle("pt-est") + "</div>";
     if (est.partial && est.hasFrom && !est.unknown.length) h += CEP.note("w", "<strong>Includes a starting price.</strong> MuleSoft is published as “from” a price, so your final cost may be higher.");
     if (est.partial && est.unknown.length) h += CEP.note("w", "<strong>Not included in the total:</strong> " + est.unknown.map(esc).join(", ") + ". These aren’t $0. They need a price from Sales or a compatible edition.");
-    h += '<div class="sx-tblw' + (est.priceable ? "" : " sx-mt") + '"><table class="sx-tbl sx-tbl--est"><caption class="sx-vh">Estimate line items</caption><thead><tr><th scope="col">Item</th><th scope="col">Quantity</th><th scope="col">' + (CEP.isMo() ? "Monthly" : "Annual") + '</th></tr></thead><tbody>';
+    h += '<div class="sx-tblw' + (est.priceable ? "" : " sx-mt") + '"><table class="sx-tbl sx-tbl--est"><caption class="sx-vh">Estimate line items</caption><thead><tr><th scope="col">Items</th><th scope="col">Quantity</th><th scope="col">Price</th></tr></thead><tbody>';
     h += sect("Software (recurring)");
     est.lines.filter(function (l) { return l.cat === "software"; }).forEach(function (l) { h += lineRow(l); });
     if (est.lines.some(function (l) { return l.cat === "consumption"; })) { h += sect("Usage (variable)"); est.lines.filter(function (l) { return l.cat === "consumption"; }).forEach(function (l) { h += lineRow(l); }); }
-    h += '<tr class="is-total"><th scope="row">' + (est.partial ? "Known subtotal" : "Total") + "</th><td></td><td>" + (est.priceable ? CEP.pt(est.knownAnnual) : "—") + "</td></tr>";
-    h += sect("Included at no extra charge");
-    h += '<tr><th scope="row">With ' + esc(e.name) + "<small>Counted once, not charged again</small></th><td colspan=\"2\">" + est.included.map(esc).join(" · ") + "</td></tr>";
+    h += sect("Included for free");
+    h += '<tr><th scope="row">With ' + esc(e.name) + "<small>Counted once, not charged again</small></th><td><span class=\"cep-est-qty\">" + est.included.map(esc).join(" · ") + "</span></td><td>" + estZeroPrice() + "</td></tr>";
     h += sect("Implementation services (one-time, not in total)");
     var sv = est.services;
     h += '<tr><th scope="row">' + esc(sv.band.label) + "<small>" + esc(sv.band.when) + '</small></th><td colspan="2">' + (sv.show ? E.money(sv.band.low) + " – " + E.money(sv.band.high) + " " + CEP.status("synthetic") + "<small>Indicative range, not a price. Depends on scope and partner.</small>" : "Range pending Services approval <small>Not $0. Unknown until scoped.</small>") + "</td></tr>";
+    h += '<tr class="is-total"><th scope="row">' + (est.partial ? "Known subtotal" : "Total") + "</th><td></td><td>" + (est.priceable ? estPriceStack(est.knownAnnual) : "—") + "</td></tr>";
     h += sect("Not included");
     h += '<tr><th scope="row">Excluded costs</th><td colspan="2"><small>' + sv.excluded.map(esc).join(" · ") + "</small></td></tr>";
     h += "</tbody></table></div></div>";
@@ -874,10 +874,25 @@
 
   A.meOut = function () { CEP.save(); S().me = { signedIn: false, email: "", name: "" }; S().pub.saved = []; CEP.save(); CEP.render(); };
   function sect(t) { return '<tr class="is-strong"><th scope="rowgroup" colspan="3">' + esc(t) + "</th></tr>"; }
+  function estPriceStack(annual, from) {
+    var fig = (from ? "from " : "") + E.money(CEP.pv(annual));
+    return '<span class="cep-est-p"><strong>' + fig + "</strong><span>" + (CEP.isMo() ? "Monthly" : "Annually") + "</span></span>";
+  }
+  function estZeroPrice() {
+    return '<span class="cep-est-p"><strong>' + E.money(0) + "</strong><span>" + (CEP.isMo() ? "per month" : "per year") + "</span></span>";
+  }
   function lineRow(l) {
-    var det = l.note ? "<small>" + esc(l.note) + "</small>" : "";
-    var q = l.qty ? E.num(l.qty) + " " + esc(l.unitLabel || "") + (l.unitPrice ? "<small>" + (l.cat === "consumption" ? E.money(l.unitPrice) + " per " + esc(l.unit) : CEP.pu(l.unitPrice, l.unit)) + "</small>" : "") : "—";
-    return '<tr><th scope="row">' + esc(l.label) + " " + (l.status !== "illustrative" ? CEP.status(l.status) : "") + det + "</th><td>" + q + "</td><td>" + CEP.amt(l) + "</td></tr>";
+    var flex = l.id === "flex";
+    var tip = flex && l.note ? CEP.infoTip(l.label, l.note) : "";
+    var det = (!flex && l.note) ? "<small>" + esc(l.note) + "</small>" : "";
+    var qFirst = l.qty ? E.num(l.qty) + " " + esc(l.unitLabel || "") : "—";
+    var qSecond = l.unitPrice ? "<small>" + (l.cat === "consumption" ? E.money(l.unitPrice) + " per " + esc(l.unit) : CEP.pu(l.unitPrice, l.unit)) + "</small>" : "";
+    var price;
+    if (l.included) price = estZeroPrice();
+    else if (l.incompatible) price = CEP.amt(l);
+    else if (l.amount === null) price = CEP.amt(l);
+    else price = estPriceStack(l.amount, l.status === "from");
+    return '<tr><th scope="row"><span class="cep-est-name">' + esc(l.label) + tip + "</span> " + (l.status !== "illustrative" && !l.included ? CEP.status(l.status) : "") + det + "</th><td><span class=\"cep-est-qty\">" + qFirst + "</span>" + qSecond + "</td><td>" + price + "</td></tr>";
   }
   function relevantModules(edId) {
     var s = S(), out = [], seen = {};
