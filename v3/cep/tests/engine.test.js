@@ -79,7 +79,7 @@ var SU = require("../js/industry-suites.js");
 require("../js/suite-features.js");
 t("About you industries match explorer names and order", function () {
   eq(FX.industries.map(function (i) { return i.name; }).join("|"),
-    "Financial Services|Health|Life Sciences|Automotive|Manufacturing|Consumer Goods|Communications|Media|Energy & Utilities|Education|Public Sector|Nonprofit");
+    "Financial Services|Health|Life Sciences|Automotive|Manufacturing|Consumer Goods|Communications|Media|Energy & Utilities|Education|Public Sector|Nonprofit|Other");
 });
 t("Default cloud is Sales & Service", function () { eq(SU.meta.defaultCloud, "crm"); eq(SU.cloud("crm").label, "Sales & Service"); });
 t("Financial Services Sales & Service Core is $350", function () {

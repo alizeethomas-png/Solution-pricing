@@ -968,6 +968,23 @@ input[type="password"]:focus { border-color: var(--sx-accent); }
   min-height: 72px;
   padding-block: var(--space-content-md, 16px);
 }
+.cep-tiles--industry { margin-bottom: 0; }
+.cep-ind-extra { display: contents; }
+.cep-ind-extra[hidden] { display: none; }
+.cep-ind-more {
+  align-self: center;
+  margin-top: var(--space-4, 16px);
+  margin-inline: auto;
+  background: none;
+  border: none;
+  padding: var(--space-2, 8px);
+}
+.cep-ind-more__chevron {
+  width: 16px;
+  height: 16px;
+  transition: transform 200ms ease-out;
+}
+.cep-ind-more[aria-expanded="true"] .cep-ind-more__chevron { transform: rotate(180deg); }
 .cep-cloud-toggle {
   display: flex;
   flex-wrap: wrap;

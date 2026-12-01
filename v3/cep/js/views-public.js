@@ -163,8 +163,8 @@
     var ind = c.industry && FX.industries.filter(function (i) { return i.id === c.industry; })[0];
     var h = '<h1 class="sx-h2">Tell us about your business</h1><p class="sx-sub">A few quick questions on one page. We use your answers to suggest options, and you can change them any time.</p>';
     h += q("Region", "region", FX.regions.map(function (r) { return { id: r.id, n: r.name }; }), c.region, "cep-tiles cep-tiles--region");
-    h += q("Company size", "size", FX.sizes.map(function (z) { return { id: z.id, n: z.range, s: z.who }; }), c.size, "cep-tiles");
-    h += q("Industry", "industry", FX.industries.map(function (i) { return { id: i.id, n: i.name, icon: "assets/industry-icons/" + i.icon + ".svg" }; }), c.industry, "cep-tiles");
+    h += q("Company size", "size", FX.sizes.map(function (z) { return { id: z.id, n: z.who, s: z.range }; }), c.size, "cep-tiles");
+    h += industryFieldset(c.industry);
     var common = ind && ind.common && ind.common.length ? ind.common : [];
     var gcard = function (g) {
       var on = c.goals.indexOf(g.id) >= 0;
@@ -188,12 +188,43 @@
       return '<button type="button" class="sx-opt' + (on ? " is-on" : "") + '" aria-pressed="' + on + '" data-act="ctx" data-k="' + key + '" data-id="' + o.id + '">' + ico + '<span class="sx-opt__n">' + esc(o.n) + "</span>" + (o.s ? '<span class="sx-opt__s">' + esc(o.s) + "</span>" : "") + "</button>";
     }).join("") + "</div></fieldset>";
   }
+  var IND_PREVIEW = 8;
+  function industryFieldset(cur) {
+    var open = !!(S().view && S().view.indAll);
+    var inds = FX.industries;
+    function card(i) {
+      var on = cur === i.id;
+      return '<button type="button" class="sx-opt' + (on ? " is-on" : "") + '" aria-pressed="' + on + '" data-act="ctx" data-k="industry" data-id="' + i.id + '">' +
+        '<img class="sx-ind ind-ico" src="assets/industry-icons/' + i.icon + '.svg" alt="" />' +
+        '<span class="sx-opt__n">' + esc(i.name) + "</span></button>";
+    }
+    return '<fieldset class="sx-q"><legend class="sx-q__l">Industry <span class="cep-opt">(optional)</span></legend>' +
+      '<div class="cep-tiles cep-tiles--industry' + (open ? " is-open" : "") + '">' +
+      inds.slice(0, IND_PREVIEW).map(card).join("") +
+      '<div id="cep-ind-extra" class="cep-ind-extra"' + (open ? "" : " hidden") + ">" + inds.slice(IND_PREVIEW).map(card).join("") + "</div>" +
+      "</div>" +
+      '<button type="button" class="sf-cta-link cep-ind-more" data-act="toggleInds" aria-expanded="' + open + '" aria-controls="cep-ind-extra">' +
+      '<span class="sf-cta-link__label cep-ind-more__label">' + (open ? "Show less" : "Show more") + "</span>" +
+      '<i class="icon icon--chevrondown sf-cta-link__chevron cep-ind-more__chevron" aria-hidden="true"></i></button></fieldset>';
+  }
+  A.toggleInds = function () {
+    S().view = S().view || {};
+    S().view.indAll = !S().view.indAll;
+    CEP.save(); CEP.render();
+  };
   A.ctx = function (el) {
     var k = el.getAttribute("data-k"), id = el.getAttribute("data-id"), c = S().ctx;
     c[k] = c[k] === id && k !== "region" ? null : id;
     if (k === "size") S().pub.seats = null;
     if (k === "region") { var rg = E.region(id); if (rg && rg.ineligible && rg.ineligible.indexOf(S().pub.ed) >= 0) S().pub.ed = null; }
-    if (k === "industry") syncSuiteEdition();
+    if (k === "industry") {
+      syncSuiteEdition();
+      if (c.industry) {
+        var iIdx = -1;
+        FX.industries.forEach(function (i, n) { if (i.id === c.industry) iIdx = n; });
+        if (iIdx >= IND_PREVIEW) { S().view = S().view || {}; S().view.indAll = true; }
+      }
+    }
     S().pub.edPicked = false; // answers changed: follow the new recommendation
     CEP.track("context_changed", { field: k, value: c[k] }); CEP.save(); CEP.render();
   };
@@ -227,11 +258,13 @@
   }
   function cloudToggle() {
     var cur = S().ctx.cloud || "crm";
-    var clouds = (window.CEP_SUITES && window.CEP_SUITES.clouds) || [
-      { id: "sales", label: "Sales" }, { id: "service", label: "Service" }, { id: "crm", label: "Sales & Service" }
+    var clouds = [
+      { id: "sales", label: "Sales" },
+      { id: "service", label: "Service" },
+      { id: "crm", label: "Sales and Service" }
     ];
     var cloudIco = { sales: "assets/product-icons/sales.svg", service: "assets/product-icons/service.svg" };
-    return '<div class="cep-cloud-toggle"><span class="sx-lbl" id="cloud-l">Cloud</span><div class="sx-seg" role="group" aria-labelledby="cloud-l">' +
+    return '<div class="cep-cloud-toggle"><div class="sx-seg" role="group" aria-label="Sales, Service, or Sales and Service">' +
       clouds.map(function (c) {
         var ico = cloudIco[c.id] ? '<img class="cep-cloud-ico" src="' + cloudIco[c.id] + '" alt="" aria-hidden="true" />' : "";
         return '<button type="button" aria-pressed="' + (cur === c.id) + '" data-act="setCloud" data-id="' + c.id + '">' + ico + esc(c.label) + "</button>";
@@ -435,7 +468,7 @@
       "<span>" + CEP.ic.cross + "<span>Not included</span></span>" +
       "</p>";
     h += '<p class="sx-fine">' + (ent ? "Enterprise pricing is tailored by Sales. Public list prices are on the packaged editions page." : "Source: Portfolio 2.0 Product Explorer industry BOMs. Illustrative list prices for research; not a quote. Excludes taxes.") + "</p>";
-    h += stepNav("#/explore", "Back", rec ? "#/estimate" : null, "Customize", rec ? { act: "toCustomize" } : {});
+    h += stepNav("#/explore", "Back", null, null);
     CEP.track("recommendation_viewed", { rec: rec ? rec.id : null, cloud: c.cloud, industry: c.industry });
     return CEP.page(h, { rail: true, top: top, crumbs: CEP.crumbs(STEPS, 1) });
   };

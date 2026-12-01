@@ -6,7 +6,7 @@
 (function () {
   "use strict";
   var FX = window.CEP_FX, E = window.CEP_ENGINE;
-  var KEY = "cep.proto.v5";
+  var KEY = "cep.proto.v6";
   var CEP = window.CEP = { FX: FX, E: E, routes: {}, act: {}, inp: {}, views: {} };
 
   /* ── state ────────────────────────────────────────────────────── */
@@ -15,9 +15,9 @@
     return {
       v: 1, session: newSession(), participant: "", variant: "guided",
       ctx: { industry: null, size: null, region: "na", cloud: "crm", goals: [], freeText: "", suggested: [], skipped: false },
-      view: { period: "mo", audience: "new", featAll: false },
+      view: { period: "mo", audience: "new", featAll: false, indAll: false },
       me: { signedIn: false, email: "", name: "" }, pendingGate: null,
-      pub: { ed: null, seats: null, billing: "annual", accepted: {}, declined: {}, actions: 0, currency: "USD", model: "prepurchase", saved: [], compare: [], next: null, lastRoute: "#/explore", browseProduct: "all" },
+      pub: { ed: null, seats: null, billing: "monthly", accepted: {}, declined: {}, actions: 0, currency: "USD", model: "prepurchase", saved: [], compare: [], next: null, lastRoute: "#/explore", browseProduct: "all" },
       trial: { state: null, tasks: [], kind: null },
       hand: { consent: false, name: "", email: "", company: "", phone: "", sent: false, declined: false, include: { goals: true, products: true, estimate: true, assumptions: true, context: true } },
       acct: { role: null, signedIn: false, mode: null,

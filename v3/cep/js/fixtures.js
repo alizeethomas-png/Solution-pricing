@@ -47,10 +47,10 @@
     currencies: ["USD", "EUR", "GBP"],
 
     sizes: [
-      { id: "s1", range: "1–50 employees", who: "Small business", seats: 10, eds: ["st", "pro", "core"] },
-      { id: "s2", range: "51–200 employees", who: "Growing business", seats: 40, eds: ["st", "pro", "core", "svc_core"] },
-      { id: "mm", range: "201–1,000 employees", who: "Mid-market", seats: 150, eds: ["core", "svc_core", "crm_core", "adv", "svc_adv", "crm_adv", "max", "svc_max", "crm_max"] },
-      { id: "ent", range: "1,000+ employees", who: "Enterprise · pricing with Sales", seats: 500, eds: ["core", "svc_core", "crm_core", "adv", "svc_adv", "crm_adv", "max", "svc_max", "crm_max"], salesLed: true }
+      { id: "s1", range: "1 to 50 employees", who: "Emerging small business", seats: 10, eds: ["st", "pro", "core"] },
+      { id: "s2", range: "50 to 300 employees", who: "Small and medium business", seats: 40, eds: ["st", "pro", "core", "svc_core"] },
+      { id: "mm", range: "300 to 4500 employees", who: "Mid-market", seats: 150, eds: ["core", "svc_core", "crm_core", "adv", "svc_adv", "crm_adv", "max", "svc_max", "crm_max"] },
+      { id: "ent", range: "4500+ employees", who: "Enterprise", seats: 500, eds: ["core", "svc_core", "crm_core", "adv", "svc_adv", "crm_adv", "max", "svc_max", "crm_max"], salesLed: true }
     ],
 
     /* Industry list and names match the Portfolio 2.0 Product Explorer
@@ -68,7 +68,8 @@
       { id: "eu", name: "Energy & Utilities", icon: "energy-utilities", common: ["g_service", "g_integrate", "g_data"] },
       { id: "edu", name: "Education", icon: "education", common: ["g_service", "g_data", "g_sales"] },
       { id: "ps", name: "Public Sector", icon: "public-sector", common: ["g_service", "g_data", "g_ai"] },
-      { id: "np", name: "Nonprofit", icon: "nonprofit", common: ["g_sales", "g_service", "g_data"] }
+      { id: "np", name: "Nonprofit", icon: "nonprofit", common: ["g_sales", "g_service", "g_data"] },
+      { id: "other", name: "Other", icon: "industries", common: [] }
     ],
 
     /* Editions. Portfolio 2.0 Core / Advanced / Max list prices and BOM
