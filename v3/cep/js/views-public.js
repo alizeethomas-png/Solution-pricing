@@ -170,15 +170,14 @@
       var on = c.goals.indexOf(g.id) >= 0;
       return '<button type="button" class="sx-opt cep-goal' + (on ? " is-on" : "") + '" aria-pressed="' + on + '" data-act="goal" data-id="' + g.id + '">' + GOAL_GLYPH[g.id] + '<span class="sx-opt__n">' + esc(g.name) + '</span><span class="sx-opt__s">' + esc(g.desc) + "</span></button>";
     };
-    h += '<fieldset class="sx-q"><legend class="sx-q__l">What do you want to achieve?</legend><p class="sx-why">' + CEP.ic.info + "<span>" + (common.length ? "Suggested based on your industry. " : "") + "Pick 1–3 goals (up to 4). Goals help us suggest options; they don’t add products or prices on their own.</span></p>";
+    h += '<fieldset class="sx-q"><legend class="sx-q__l">What do you want to achieve?</legend>';
     if (common.length) {
       h += '<h3 class="cep-gh">Suggested for ' + esc(ind.name) + '</h3><div class="cep-tiles">' + FX.goals.filter(function (g) { return common.indexOf(g.id) >= 0; }).map(gcard).join("") + "</div>";
       h += '<h3 class="cep-gh">Other goals</h3><div class="cep-tiles">' + FX.goals.filter(function (g) { return common.indexOf(g.id) < 0; }).map(gcard).join("") + "</div>";
     } else h += '<div class="cep-tiles">' + FX.goals.map(gcard).join("") + "</div>";
-    if (c.goals.length >= 4) h += '<p class="sx-fine">You’ve picked 4 goals, the most this prototype supports. Remove one to pick another.</p>';
     h += "</fieldset>";
     var n = c.goals.length;
-    h += stepNav("#/", "Back", "#/recommend", "See options", { act: "toOptions", disabled: !n, hint: n ? n + " goal" + (n > 1 ? "s" : "") + " selected" : "Pick at least one goal to see options" });
+    h += stepNav("#/", "Back", "#/recommend", "See options", { act: "toOptions", disabled: !n });
     return CEP.page('<div class="cep-explore">' + h + "</div>", { crumbs: CEP.crumbs(STEPS, 0) });
   };
   function q(label, key, opts, cur, cls) {
@@ -309,12 +308,12 @@
     if (!rec) { s.pub.ed = null; }
     var chosen = s.pub.ed;
     var ind = c.industry && FX.industries.filter(function (i) { return i.id === c.industry; })[0];
-    var suInd = window.CEP_SUITES && window.CEP_SUITES.industry(c.industry);
-    var indName = (suInd && suInd.name) || (ind && ind.name) || "";
+    var indName = (ind && ind.name) || "";
     var suiteTitle = (indName ? indName + " " : "") + CEP.cloudLabel(c.cloud) + " Suite";
     var sz = E.size(c.size);
     var h = '<div class="cep-top__intro"><p class="cep-eyebrow">Your recommended option</p><h1 class="sx-h2">' + esc(suiteTitle) + '</h1><p class="sx-sub">Based on your answers. ' + (ent ? "For companies your size, a Salesforce specialist prepares your pricing." : "Compare Core, Advanced and Max below. Prices are illustrative list prices.") + "</p></div>";
-    if (ind && window.CEP_SUITES && window.CEP_SUITES.meta.notes[ind.id]) h += CEP.note("", esc(window.CEP_SUITES.meta.notes[ind.id]));
+    var explorerInd = window.CEP_SUITES && window.CEP_SUITES.explorerId ? window.CEP_SUITES.explorerId(c.industry) : c.industry;
+    if (explorerInd && window.CEP_SUITES && window.CEP_SUITES.meta.notes[explorerInd]) h += CEP.note("", esc(window.CEP_SUITES.meta.notes[explorerInd]));
     if (rg && !rg.priced) h += CEP.note("w", "<strong>Prices for " + esc(rg.name) + " aren’t in this prototype.</strong> We show options and coverage, but not converted prices." + (rg.ineligible ? " Starter Suite isn’t offered in this region (synthetic rule)." : ""));
     if (!available.length) {
       h += CEP.note("w", "<strong>This suite isn’t offered for " + esc(CEP.cloudLabel(c.cloud)) + ".</strong> " + (ind && ind.id === "ps" ? "Public Sector is sold as Service in this prototype. Switch to Service to see Core, Advanced and Max." : "Try another Sales / Service / Sales &amp; Service choice."));
@@ -941,7 +940,11 @@
   /* ═════════ F4 TRY — real trials + industry use cases (no demos) ═════════ */
   function trialFor(edId) { return FX.trials[edId] || FX.trials.st; }
   var UC_ALIAS = { fsc: "fs", health: "hc", ls: "hc", auto: "mfg", mfg: "mfg", cg: "rcg" };
-  function useCasesFor(indId) { return FX.useCases[indId] || FX.useCases[UC_ALIAS[indId]] || FX.useCases.other; }
+  function useCasesFor(indId) {
+    var mapped = (window.CEP_SUITES && window.CEP_SUITES.explorerId) ? window.CEP_SUITES.explorerId(indId) : indId;
+    var key = mapped || "other";
+    return FX.useCases[key] || FX.useCases[UC_ALIAS[key]] || FX.useCases.other;
+  }
   R["/try"] = function () {
     var s = S(), e = s.pub.ed ? CEP.viewEd(s.pub.ed) : null, f = s.rs.failures, t = s.trial;
     var h = '<h1 class="sx-h2">Try before you decide</h1>';

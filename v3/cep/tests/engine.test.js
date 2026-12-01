@@ -77,9 +77,28 @@ t("Agentforce add-on is included on every Max SKU", function () {
 console.log("Industry suites (Portfolio 2.0 overlay)");
 var SU = require("../js/industry-suites.js");
 require("../js/suite-features.js");
-t("About you industries match explorer names and order", function () {
+t("About you industries match Salesforce industry names and order", function () {
   eq(FX.industries.map(function (i) { return i.name; }).join("|"),
-    "Financial Services|Health|Life Sciences|Automotive|Manufacturing|Consumer Goods|Communications|Media|Energy & Utilities|Education|Public Sector|Nonprofit|Other");
+    "Automotive|Communications|Construction & Real Estate|Consumer Goods|Education|Energy & Utilities|Financial Services|Healthcare|Life Sciences|Manufacturing|Media|Nonprofit|Professional Services|Public Sector|Retail|Technology|Travel, Transportation & Hospitality|Other");
+});
+t("Displayed industry maps to explorer id in CEP_SUITES.EXPLORER_OF", function () {
+  eq(SU.explorerId("fsc"), "fsc");
+  eq(SU.explorerId("health"), "health");
+  eq(SU.explorerId("other"), null);
+  eq(SU.explorerId("cre"), null);
+  eq(SU.explorerId("prof"), null);
+  eq(SU.explorerId("retail"), null);
+  eq(SU.explorerId("tech"), null);
+  eq(SU.explorerId("tth"), null);
+  eq(SU.explorerId(null), null);
+});
+t("Unmapped display industries use the generic catalog like Other", function () {
+  var other = E.options({ size: "mm", goals: ["g_sales"], industry: "other", cloud: "crm" });
+  var retail = E.options({ size: "mm", goals: ["g_sales"], industry: "retail", cloud: "crm" });
+  var none = E.options({ size: "mm", goals: ["g_sales"], industry: null, cloud: "crm" });
+  eq(retail.options.map(function (x) { return x.id + ":" + x.perUser; }).join(","),
+    other.options.map(function (x) { return x.id + ":" + x.perUser; }).join(","));
+  eq(retail.options[0].perUser, none.options[0].perUser);
 });
 t("Default cloud is Sales & Service", function () { eq(SU.meta.defaultCloud, "crm"); eq(SU.cloud("crm").label, "Sales & Service"); });
 t("Financial Services Sales & Service Core is $350", function () {

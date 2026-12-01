@@ -125,7 +125,8 @@
    * @returns {FeatureRow[]}
    */
   function featureMatrix(industry, cloud) {
-    var pack = SU.suites[industry] && SU.suites[industry][cloud || "crm"];
+    var eid = SU.explorerId ? SU.explorerId(industry) : industry;
+    var pack = eid && SU.suites[eid] && SU.suites[eid][cloud || "crm"];
     if (!pack) pack = (SU.suites.core && SU.suites.core[cloud || "crm"]) || {};
     var byFam = {};
     var order = [];

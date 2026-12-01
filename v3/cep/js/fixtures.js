@@ -53,22 +53,27 @@
       { id: "ent", range: "4500+ employees", who: "Enterprise", seats: 500, eds: ["core", "svc_core", "crm_core", "adv", "svc_adv", "crm_adv", "max", "svc_max", "crm_max"], salesLed: true }
     ],
 
-    /* Industry list and names match the Portfolio 2.0 Product Explorer
-       picker (visible labels, Cloud suffix stripped). Order is the
-       explorer’s. Public Sector is in the explorer and is kept here. */
+    /* About-you industry tiles. Names and order match the Salesforce
+       industries list (screenshot). Other stays last. Explorer mapping
+       lives in industry-suites.js → CEP_SUITES.EXPLORER_OF. */
     industries: [
-      { id: "fsc", name: "Financial Services", icon: "financial-services", common: ["g_service", "g_data", "g_sales"], industryTrial: "Financial Services" },
-      { id: "health", name: "Health", icon: "healthcare", common: ["g_service", "g_data", "g_ai"] },
-      { id: "ls", name: "Life Sciences", icon: "healthcare-lifesciences", common: ["g_service", "g_data", "g_ai"], industryTrial: "Life Sciences" },
       { id: "auto", name: "Automotive", icon: "automotive", common: ["g_sales", "g_integrate", "g_service"] },
-      { id: "mfg", name: "Manufacturing", icon: "manufacturing", common: ["g_sales", "g_integrate", "g_service"] },
-      { id: "cg", name: "Consumer Goods", icon: "consumer-goods", common: ["g_commerce", "g_market", "g_service"] },
       { id: "comms", name: "Communications", icon: "communications", common: ["g_service", "g_sales", "g_data"] },
-      { id: "media", name: "Media", icon: "communications-media", common: ["g_service", "g_sales", "g_market"] },
-      { id: "eu", name: "Energy & Utilities", icon: "energy-utilities", common: ["g_service", "g_integrate", "g_data"] },
+      { id: "cre", name: "Construction & Real Estate", icon: "eng-con-re", common: [] },
+      { id: "cg", name: "Consumer Goods", icon: "consumer-goods", common: ["g_commerce", "g_market", "g_service"] },
       { id: "edu", name: "Education", icon: "education", common: ["g_service", "g_data", "g_sales"] },
-      { id: "ps", name: "Public Sector", icon: "public-sector", common: ["g_service", "g_data", "g_ai"] },
+      { id: "eu", name: "Energy & Utilities", icon: "energy-utilities", common: ["g_service", "g_integrate", "g_data"] },
+      { id: "fsc", name: "Financial Services", icon: "financial-services", common: ["g_service", "g_data", "g_sales"], industryTrial: "Financial Services" },
+      { id: "health", name: "Healthcare", icon: "healthcare", common: ["g_service", "g_data", "g_ai"] },
+      { id: "ls", name: "Life Sciences", icon: "healthcare-lifesciences", common: ["g_service", "g_data", "g_ai"], industryTrial: "Life Sciences" },
+      { id: "mfg", name: "Manufacturing", icon: "manufacturing", common: ["g_sales", "g_integrate", "g_service"] },
+      { id: "media", name: "Media", icon: "communications-media", common: ["g_service", "g_sales", "g_market"] },
       { id: "np", name: "Nonprofit", icon: "nonprofit", common: ["g_sales", "g_service", "g_data"] },
+      { id: "prof", name: "Professional Services", icon: "professional-services", common: [] },
+      { id: "ps", name: "Public Sector", icon: "public-sector", common: ["g_service", "g_data", "g_ai"] },
+      { id: "retail", name: "Retail", icon: "retail", common: [] },
+      { id: "tech", name: "Technology", icon: "technology", common: [] },
+      { id: "tth", name: "Travel, Transportation & Hospitality", icon: "travel-transportation-hospitality", common: [] },
       { id: "other", name: "Other", icon: "industries", common: [] }
     ],
 

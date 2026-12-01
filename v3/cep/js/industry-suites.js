@@ -2862,9 +2862,45 @@
     crm: ["crm_core", "crm_adv", "crm_max"]
   };
 
+  /* Displayed About-you industry id → Portfolio 2.0 Product Explorer id.
+     Explorer keys: auto, cg, comms, edu, eu, fsc, health, ls, media, mfg, np, ps.
+     "other" = no explorer industry (generic catalog, same as the Other tile).
+     Edit this map when adding a tile that is not in the explorer. */
+  var EXPLORER_OF = {
+    auto: "auto",
+    comms: "comms",
+    cre: "other",
+    cg: "cg",
+    edu: "edu",
+    eu: "eu",
+    fsc: "fsc",
+    health: "health",
+    ls: "ls",
+    mfg: "mfg",
+    media: "media",
+    np: "np",
+    prof: "other",
+    ps: "ps",
+    retail: "other",
+    tech: "other",
+    tth: "other",
+    other: "other"
+  };
+
+  function explorerId(displayId) {
+    if (!displayId) return null;
+    if (Object.prototype.hasOwnProperty.call(EXPLORER_OF, displayId)) {
+      var mapped = EXPLORER_OF[displayId];
+      return (!mapped || mapped === "other") ? null : mapped;
+    }
+    for (var i = 0; i < SU.industries.length; i++) if (SU.industries[i].id === displayId) return displayId;
+    return null;
+  }
+
   function industry(id) {
-    if (!id) return null;
-    for (var i = 0; i < SU.industries.length; i++) if (SU.industries[i].id === id) return SU.industries[i];
+    var eid = explorerId(id);
+    if (!eid) return null;
+    for (var i = 0; i < SU.industries.length; i++) if (SU.industries[i].id === eid) return SU.industries[i];
     return null;
   }
   function cloud(id) {
@@ -2879,13 +2915,15 @@
   }
   function tier(indId, cloudId, edOrTier) {
     var k = TIER_OF[edOrTier] || edOrTier;
-    var block = suiteBlock(indId && SU.suites[indId] ? indId : "core", cloudId || "crm");
+    var eid = explorerId(indId);
+    var block = suiteBlock(eid && SU.suites[eid] ? eid : "core", cloudId || "crm");
     return block[k] || null;
   }
   function has(indId, cloudId, edOrTier) {
     var k = TIER_OF[edOrTier] || edOrTier;
-    if (indId && SU.suites[indId]) {
-      var pack = SU.suites[indId][cloudId || "crm"];
+    var eid = explorerId(indId);
+    if (eid && SU.suites[eid]) {
+      var pack = SU.suites[eid][cloudId || "crm"];
       return !!(pack && pack[k]);
     }
     return !!tier(indId, cloudId, edOrTier);
@@ -2893,6 +2931,8 @@
 
   SU.TIER_OF = TIER_OF;
   SU.CLOUD_EDS = CLOUD_EDS;
+  SU.EXPLORER_OF = EXPLORER_OF;
+  SU.explorerId = explorerId;
   SU.industry = industry;
   SU.cloud = cloud;
   SU.tierKey = tierKey;
