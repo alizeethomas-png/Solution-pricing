@@ -401,9 +401,9 @@
       if (tiers && tiers.length > 1) {
         return tiers.map(function (p) {
           return '<strong class="cep-cmp-p">' + E.money(CEP.uv(p.price)) + "</strong><small>" + esc(p.label) + "</small>";
-        }).join("") + "<small>" + esc(unit) + "</small>";
+        }).join("") + '<small class="cep-cmp-unit">' + esc(unit) + "</small>";
       }
-      return '<strong class="cep-cmp-p">' + E.money(CEP.uv(x.perUser)) + "</strong><small>" + esc(unit) + "</small>";
+      return '<strong class="cep-cmp-p">' + E.money(CEP.uv(x.perUser)) + '</strong><small class="cep-cmp-unit">' + esc(unit) + "</small>";
     }
     var dash = '<span class="cep-dash" aria-hidden="true">—</span>';
     function markCheck(lab) { return CEP.ic.check + '<span class="sx-vh">' + esc(lab) + "</span>"; }

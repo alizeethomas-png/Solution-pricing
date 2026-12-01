@@ -179,8 +179,15 @@ t("Preview features prefer goal tags and suite progression", function () {
   var rows = SU.featureMatrix("fsc", "crm");
   var pick = SU.pickPreviewFeatures(rows, ["g_sales"]);
   eq(pick.length, 6);
-  ok(pick.some(SU.featureDiffers), "at least one row differs across suites");
-  ok(pick.some(function (r) { return /Cloud$|Enablement|Sales Insights|Account Research|Maps|Contracts|Momentum|Sales Emails/.test(r.name); }));
+  pick.forEach(function (r) {
+    ok(r.cells.max && r.cells.max.status === "included", r.name + " max included");
+  });
+  var coreN = pick.filter(function (r) { return r.cells.core && r.cells.core.status === "included"; }).length;
+  var advN = pick.filter(function (r) { return r.cells.advanced && r.cells.advanced.status === "included"; }).length;
+  ok(coreN <= advN, "core checks <= advanced");
+  ok(advN <= 6, "advanced checks <= max");
+  ok(coreN < 6, "core has fewer checks than max");
+  ok(pick.some(function (r) { return /Cloud$|Enablement|Sales Insights|Account Research|Maps|Contracts|Momentum|Sales Emails|Agentforce/.test(r.name); }));
 });
 t("Not-included and not-covered share one red X (gap === cross)", function () {
   /* Icon markup lives in core.js; matrix statuses still distinguish none vs included. */

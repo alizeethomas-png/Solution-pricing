@@ -40,9 +40,10 @@
 
   /* Edit this map to change which feature families count as “relevant”
      to a goal. Earlier regexes in a goal’s list score higher. Used only
-     to pick the 6-row Options preview; the full matrix order is unchanged. */
+     to pick the 6-row Options preview among features the highest suite
+     includes; the full matrix order is unchanged. */
   var GOAL_FEATURE_TAGS = {
-    g_sales: [/ Cloud$/, /^Enablement/, /^Sales Insights/, /^Account Research/, /^Salesforce Maps/, /^Salesforce Contracts/, /^Advanced Momentum/, /^Sales Emails/],
+    g_sales: [/ Cloud$/, /^Enablement/, /^Sales Insights/, /^Account Research/, /^Salesforce Maps/, /^Salesforce Contracts/, /^Advanced Momentum/, /^Sales Emails/, /^Agentforce/],
     g_service: [/ Cloud$/, /^Help Agent Access/, /^Customer Signals/, /^Agentforce/, /^Quality Management/],
     g_ai: [/^Agentforce/, /^Help Agent Access/, /^Industries Seed Credit/],
     g_data: [/^Data Cloud/, /^Tableau Next/, /^Data Detect/, /^Salesforce Back Up/, /^Salesforce Archive/, /^Security Center/],
@@ -191,6 +192,28 @@
     return seen.length > 1;
   }
 
+  function hasCheck(row, tier) {
+    var c = row.cells[tier];
+    return !!(c && c.status === "included");
+  }
+
+  function highestTier(rows) {
+    var i, t;
+    for (i = TIERS.length - 1; i >= 0; i--) {
+      t = TIERS[i];
+      if (rows.some(function (r) { return r.cells[t]; })) return t;
+    }
+    return "max";
+  }
+
+  function stairBucket(row, high) {
+    var n = 0;
+    TIERS.forEach(function (t) {
+      if (t !== high && hasCheck(row, t)) n += 1;
+    });
+    return n > 2 ? 2 : n;
+  }
+
   function goalScore(row, goalIds) {
     var score = 0;
     (goalIds || []).forEach(function (gid) {
@@ -204,43 +227,58 @@
 
   /**
    * Six preview rows for the Options table.
-   * 1. Score by GOAL_FEATURE_TAGS matches for the visitor’s goals.
-   * 2. Prefer rows that differ across Core / Advanced / Max (a dash in a
-   *    lower suite and a check in a higher one), so the six are not all
-   *    checkmarks.
-   * 3. Fill with remaining rows in matrix order if needed.
-   * 4. If the six still do not differ, swap in the best leftover differentiating row.
+   * Only features the highest suite includes (that column is all checks).
+   * Mix Max-only, Advanced+Max, and Core+ rows so checkmarks stair-step:
+   * fewest on the first suite, more on the second, all six on the highest.
+   * GOAL_FEATURE_TAGS still prefer goal-relevant families within that mix.
    */
   function pickPreviewFeatures(rows, goalIds) {
     var n = FEATURE_PREVIEW;
     if (!rows || !rows.length) return [];
-    var scored = rows.map(function (row, i) {
-      return { row: row, i: i, goal: goalScore(row, goalIds), diff: rowDiffers(row), pri: row.priority || 200 };
+    var high = highestTier(rows);
+    var pool = [];
+    var used = {};
+    function addPool(row) {
+      if (!row || used[row.id] || pool.length >= rows.length) return;
+      used[row.id] = 1;
+      pool.push(row);
+    }
+    rows.forEach(function (row) { if (hasCheck(row, high)) addPool(row); });
+    if (pool.length < n) {
+      rows.forEach(function (row) {
+        var c = row.cells[high];
+        if (c && c.status !== "none") addPool(row);
+      });
+    }
+    var scored = pool.map(function (row, i) {
+      return { row: row, i: i, goal: goalScore(row, goalIds), bucket: stairBucket(row, high), pri: row.priority || 200 };
     });
     scored.sort(function (a, b) {
       if (b.goal !== a.goal) return b.goal - a.goal;
-      if (a.diff !== b.diff) return a.diff ? -1 : 1;
       if (a.pri !== b.pri) return a.pri - b.pri;
       return a.i - b.i;
     });
+    var buckets = { 0: [], 1: [], 2: [] };
+    scored.forEach(function (s) { buckets[s.bucket].push(s); });
     var pick = [];
-    var used = {};
-    function take(pred) {
-      scored.forEach(function (s) {
-        if (pick.length >= n) return;
-        if (used[s.row.id]) return;
-        if (pred && !pred(s)) return;
+    var taken = {};
+    function takeFrom(b) {
+      var list = buckets[b];
+      while (list.length) {
+        var s = list.shift();
+        if (taken[s.row.id]) continue;
         pick.push(s.row);
-        used[s.row.id] = 1;
-      });
+        taken[s.row.id] = 1;
+        return true;
+      }
+      return false;
     }
-    take(function (s) { return s.goal && s.diff; });
-    take(function (s) { return s.goal; });
-    take(function (s) { return s.diff; });
-    take(null);
-    if (!pick.some(rowDiffers)) {
-      var alt = scored.filter(function (s) { return s.diff && !used[s.row.id]; })[0];
-      if (alt && pick.length) pick[pick.length - 1] = alt.row;
+    while (pick.length < n) {
+      var progressed = false;
+      [0, 1, 2].forEach(function (b) {
+        if (pick.length < n && takeFrom(b)) progressed = true;
+      });
+      if (!progressed) break;
     }
     return pick.slice(0, n);
   }
