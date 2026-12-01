@@ -470,6 +470,13 @@
   font-weight: 400;
   margin-top: 2px;
 }
+.cep-cmp-tagslot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(var(--font-size-12, 12px) * 1.4 + 2px);
+  margin-bottom: var(--space-interactive-2xs, 4px);
+}
 .cep-cmp-ed {
   display: block;
   font: 700 20px var(--sx-display);
@@ -549,6 +556,7 @@
   background: var(--color-background-1, #FFFFFF);
   border: 2px solid var(--sx-border-hover, rgba(6, 106, 254, 0.40));
   border-radius: var(--sx-radius, 16px);
+  background-clip: padding-box;
 }
 .cep-cmp {
   border-collapse: separate;
@@ -560,41 +568,31 @@
   position: sticky;
   top: 88px;
   z-index: 20;
-  background: var(--color-cloud-blue-95, #EAF5FE);
-  background-clip: padding-box;
-}
-.cep-cmp thead th:first-child { border-top-left-radius: var(--sx-radius, 16px); }
-.cep-cmp thead th:last-child { border-top-right-radius: var(--sx-radius, 16px); }
-.cep-cmp thead th.is-rec,
-.cep-cmp thead th.is-sel,
-.cep-cmp thead th.is-miss {
-  background: var(--color-cloud-blue-95, #EAF5FE);
-}
-.cep-cmp tbody th,
-.cep-cmp tbody td {
   background: var(--color-background-1, #FFFFFF);
 }
-.cep-cmp tbody th {
+.cep-cmp thead th:first-child { border-top-left-radius: calc(var(--sx-radius, 16px) - 2px); }
+.cep-cmp thead th:last-child { border-top-right-radius: calc(var(--sx-radius, 16px) - 2px); }
+.cep-cmp thead th:not(:first-child),
+.cep-cmp tbody td {
+  border-left: 1px solid var(--color-neutral-90, #E5E5E5);
+}
+.cep-cmp thead th,
+.cep-cmp tbody tr:nth-child(even) th,
+.cep-cmp tbody tr:nth-child(even) td {
+  background: var(--color-background-1, #FFFFFF);
+}
+.cep-cmp tbody tr:nth-child(odd) th,
+.cep-cmp tbody tr:nth-child(odd) td {
   background: var(--color-neutral-95, #F3F3F3);
 }
-.cep-cmp tbody th.is-rec,
-.cep-cmp tbody td.is-rec { background: var(--color-background-1, #FFFFFF); }
-.cep-cmp tbody th.is-miss,
-.cep-cmp tbody td.is-miss { background: var(--color-neutral-95, #F3F3F3); }
-.cep-cmp tbody td.is-sel {
+.cep-cmp thead th.is-sel,
+.cep-cmp tbody tr:nth-child(even) td.is-sel {
   background: var(--color-cloud-blue-95, #EAF5FE);
+  background: color-mix(in srgb, var(--color-cloud-blue-95, #EAF5FE) 40%, var(--color-background-1, #FFFFFF));
 }
-/* Fill the 16px gap between the 72px nav and the 88px rail offset so
-   scrolling rows cannot show between them. */
-.cep-cmp thead th::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -16px;
-  height: 16px;
-  background: var(--color-cloud-blue-90, #CFE9FE);
-  pointer-events: none;
+.cep-cmp tbody tr:nth-child(odd) td.is-sel {
+  background: var(--color-cloud-blue-95, #EAF5FE);
+  background: color-mix(in srgb, var(--color-cloud-blue-95, #EAF5FE) 75%, var(--color-cloud-blue-90, #CFE9FE));
 }
 .cep-cmp tbody th,
 .cep-cmp tbody td { position: relative; z-index: auto; }
@@ -606,7 +604,6 @@
 }
 @media (max-width: 1023px) {
   .cep-cmp thead th { top: 56px; }
-  .cep-cmp thead th::before { content: none; height: 0; }
 }
 .cep-feat-legend {
   display: flex;
@@ -647,22 +644,19 @@
   border-bottom: 1px solid var(--color-neutral-90, #E5E5E5);
 }
 .cep-cmp th.is-sel,
-.cep-cmp td.is-sel { background-clip: padding-box; }
-.cep-cmp thead th.is-sel {
-  box-shadow: inset 2px 2px 0 0 var(--color-fill-accent, #066AFE), inset -2px 2px 0 0 var(--color-fill-accent, #066AFE);
-  border-top-left-radius: var(--sx-radius, 16px);
-  border-top-right-radius: var(--sx-radius, 16px);
-}
+.cep-cmp td.is-sel { background-clip: border-box; }
+.cep-cmp thead th.is-sel,
 .cep-cmp tbody td.is-sel {
   box-shadow: inset 2px 0 0 0 var(--color-fill-accent, #066AFE), inset -2px 0 0 0 var(--color-fill-accent, #066AFE);
 }
-.cep-cmp tbody tr:last-child th:first-child { border-bottom-left-radius: var(--sx-radius, 16px); }
-.cep-cmp tbody tr:last-child td:last-child { border-bottom-right-radius: var(--sx-radius, 16px); }
-.cep-cmp tbody tr:last-child td.is-sel {
-  box-shadow: inset 2px -2px 0 0 var(--color-fill-accent, #066AFE), inset -2px -2px 0 0 var(--color-fill-accent, #066AFE), inset 2px 0 0 0 var(--color-fill-accent, #066AFE), inset -2px 0 0 0 var(--color-fill-accent, #066AFE);
-  border-bottom-left-radius: var(--sx-radius, 16px);
-  border-bottom-right-radius: var(--sx-radius, 16px);
+.cep-cmp thead th.is-sel {
+  box-shadow: inset 2px 0 0 0 var(--color-fill-accent, #066AFE), inset -2px 0 0 0 var(--color-fill-accent, #066AFE), inset 0 2px 0 0 var(--color-fill-accent, #066AFE);
 }
+.cep-cmp tbody tr:last-child td.is-sel {
+  box-shadow: inset 2px 0 0 0 var(--color-fill-accent, #066AFE), inset -2px 0 0 0 var(--color-fill-accent, #066AFE), inset 0 -2px 0 0 var(--color-fill-accent, #066AFE);
+}
+.cep-cmp tbody tr:last-child th:first-child { border-bottom-left-radius: calc(var(--sx-radius, 16px) - 2px); }
+.cep-cmp tbody tr:last-child td:last-child { border-bottom-right-radius: calc(var(--sx-radius, 16px) - 2px); }
 .cep-cmp .sf-cta--secondary[aria-pressed="true"] {
   background: var(--color-cloud-blue-95, #EAF5FE);
   color: var(--color-on-fill-neutral-accent, #022AC0);
@@ -716,7 +710,7 @@ input[type="password"] { font: 400 16px var(--sx-body); color: var(--sx-text); b
 input[type="password"]:focus { border-color: var(--sx-accent); }
 .cep-opts--sm.cep-opts--ind4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 767px) { .cep-opts--sm.cep-opts--ind4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.cep-cmp thead .cep-badge { display: block; width: fit-content; font: 700 12px/1.4 var(--sx-body); padding: 1px 8px; margin: 6px auto 0; }
+.cep-cmp thead .cep-badge { display: block; width: fit-content; font: 700 12px/1.4 var(--sx-body); padding: 1px 8px; margin: 0 auto; }
 /* v4.2: subtitle in the theme's link blue (Electric Blue 30), distinct from the navy title; 5.6:1 on the hero gradient */
 .cep-home__h2 { color: var(--color-link, #022AC0); font-weight: 600; }
 
@@ -1021,7 +1015,6 @@ input[type="password"]:focus { border-color: var(--sx-accent); }
 }
 .cep-cmp th.is-miss,
 .cep-cmp td.is-miss {
-  background: var(--color-neutral-95, #F3F3F3);
   color: var(--color-on-surface-4, #747474);
   vertical-align: middle;
 }

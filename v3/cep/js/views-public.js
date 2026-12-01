@@ -415,11 +415,11 @@
       var name = suiteColName(x);
       var on = !x.missing && x.id === chosen;
       var selAttr = on ? ' aria-current="true"' : "";
-      return '<th scope="col" class="' + colCls(x).trim() + '"' + selAttr + '><span class="cep-cmp-ed">' + esc(name) + "</span>" +
+      return '<th scope="col" class="' + colCls(x).trim() + '"' + selAttr + '>' +
+        '<span class="cep-cmp-tagslot">' + (isRec ? '<span class="cep-badge">★ Recommended</span>' : "") + "</span>" +
+        '<span class="cep-cmp-ed">' + esc(name) + "</span>" +
         headerPrice(x) +
         (!x.missing && x.edition && x.edition.suiteVariant ? "<small>" + esc(x.edition.suiteVariant) + "</small>" : "") +
-        (isRec ? '<span class="cep-badge">★ Recommended</span>' : "") +
-        (on ? '<span class="cep-cmp-hsel">' + CEP.ic.check + " Selected</span>" : "") +
         "</th>";
     }).join("") + "</tr></thead><tbody>";
     function trow(label, f, tip, cls) {
