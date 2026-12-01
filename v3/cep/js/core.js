@@ -17,7 +17,7 @@
       ctx: { industry: null, size: null, region: "na", cloud: "crm", goals: [], freeText: "", suggested: [], skipped: false },
       view: { period: "mo", audience: "new", featAll: false, indAll: false },
       me: { signedIn: false, email: "", name: "" }, pendingGate: null,
-      pub: { ed: null, seats: null, billing: "monthly", accepted: {}, declined: {}, actions: 0, currency: "USD", model: "prepurchase", saved: [], compare: [], next: null, lastRoute: "#/explore", browseProduct: "all" },
+      pub: { ed: null, seats: null, billing: "monthly", accepted: {}, declined: {}, actions: 0, currency: "USD", model: "prepurchase", successPlan: "standard", saved: [], compare: [], next: null, lastRoute: "#/explore", browseProduct: "all" },
       trial: { state: null, tasks: [], kind: null },
       hand: { consent: false, name: "", email: "", company: "", phone: "", sent: false, declined: false, include: { goals: true, products: true, estimate: true, assumptions: true, context: true } },
       acct: { role: null, signedIn: false, mode: null,
@@ -373,6 +373,11 @@
         if (likeOptions) qtyLab = qtyLab.replace(/\s*\((seats|seat)\)/gi, " $1").replace(/\s+/g, " ").trim();
         h += '<li class="sx-ln"><span class="sx-ln__t"><span class="sx-ln__n">' + esc(l.label) + "</span>" + (l.qty ? '<span class="sx-ln__s">' + E.num(l.qty) + " " + esc(qtyLab) + "</span>" : "") + "</span>" + CEP.amt(l) + "</li>";
       });
+      if (onCustomize && FX.successPlans) {
+        var spId = S.pub.successPlan || "standard";
+        var sp = FX.successPlans.filter(function (p) { return p.id === spId; })[0] || FX.successPlans[0];
+        if (sp) h += '<li class="sx-ln"><span class="sx-ln__t"><span class="sx-ln__n">' + esc(sp.name) + "</span></span>" + CEP.amt({ included: true, amount: 0 }) + "</li>";
+      }
       h += "</ul>";
       h += '<div class="sx-cost"><div class="sx-cost__r"><span>' + (est.partial ? "Known subtotal" : "Estimated total") + '</span><strong>' + (est.priceable ? CEP.p(est.knownAnnual) : "—") + '</strong></div><div class="sx-cost__n">' + (est.priceable ? CEP.billNote(est.edition.billing.indexOf("monthly") >= 0 && CEP.S.pub.billing === "monthly") + (CEP.isMo() ? " · " + E.money(est.knownAnnual) + "/yr" : " · about " + E.money(est.monthly) + "/mo") + ". " : "") + CEP.partialWhy(est) + "Services shown separately.</div></div>";
     } else {

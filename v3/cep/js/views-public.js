@@ -560,6 +560,12 @@
     CEP.track("sku_selected", { edition: id, from: prev }); CEP.track("option_compared", { chosen: id });
     CEP.save(); CEP.render();
   };
+  A.pickSuccess = function (el) {
+    var id = el.getAttribute("data-id"), s = S();
+    if (!id) return;
+    s.pub.successPlan = id;
+    CEP.save(); CEP.render();
+  };
   A.toCustomize = function () {
     var s = S();
     if (!s.pub.ed) { CEP.toast("Choose an option first"); return; }
@@ -728,19 +734,37 @@
     CEP.track("estimate_rendered", { known: est.knownAnnual, partial: est.partial });
     if (est.partial) CEP.track("estimate_partial", { unknown: est.unknown });
     var rel = relevantModules(e.id);
+    var ADDON_ICO = { sales: "sales", svc: "service", afaddon: "agentforce", d360: "data-cloud", mcn: "marketing", mule: "mulesoft", b2b: "commerce" };
     if (rel.length) {
       h += '<h2 class="sx-h4">Suggested add-ons</h2><div class="sx-mods cep-addons">' + rel.map(function (m) {
         var inc = m.includedIn && m.includedIn.indexOf(e.id) >= 0, ok = CEP.modOk(m, e.id);
         var on = ok && s.pub.accepted[m.id] !== undefined;
+        var dispName = String(m.name || "").replace(/\s*\(matching edition\)\s*/i, "").trim();
+        var icoName = ADDON_ICO[m.id];
+        var ico = icoName ? prodIcon(icoName) : "";
         var up = E.modUnitPrice(m, e);
-        var price = up === null ? "Priced by Sales" : (m.status === "from" ? "From " : "") + CEP.pu(up, m.unit);
+        var priceInner;
+        if (up === null) {
+          priceInner = "<strong>Priced by Sales</strong>";
+        } else {
+          var annualUnit = /\/yr$/.test(m.unit || "");
+          var fig = (m.status === "from" ? "From " : "") + E.money(CEP.uv(up, annualUnit));
+          var unitLab = m.unit === "user/mo" ? "per user/month" : m.unit === "org/mo" ? "per org/month" : m.unit === "1K profiles/yr" ? "per 1K profiles/year" : "";
+          if (!CEP.isMo()) {
+            if (m.unit === "user/mo") unitLab = "per user/year";
+            else if (m.unit === "org/mo") unitLab = "per org/year";
+          }
+          priceInner = "<strong>" + fig + "</strong>" + (unitLab ? "<span>" + unitLab + "</span>" : "");
+        }
+        if (m.status !== "illustrative") priceInner += CEP.status(m.status);
         var why = m.goalName ? "For “" + esc(m.goalName) + "”: " : "";
-        var act = inc ? '<span class="sx-chip is-est">Included in ' + esc(short(e)) + "</span>" : (!ok ? '<span class="sx-chip is-pre">Not available on this edition</span>' :
+        var act = inc ? "" : (!ok ? '<span class="sx-chip is-pre">Not available on this edition</span>' :
           '<button class="sf-cta sf-cta--' + (on ? "secondary" : "primary") + ' sf-cta--medium" data-act="toggleMod" data-id="' + m.id + '" aria-pressed="' + on + '">' + (on ? "Remove" : "Include") + "</button>");
         var qty = on && ok && !inc && m.qtyFrom !== "org" ? '<div class="sx-mod__c"><label class="sx-lbl" for="q-' + m.id + '">' + (m.qtyFrom === "profiles" ? "Thousands of profiles" : "Users (seats)") + '</label><input id="q-' + m.id + '" type="number" min="1" value="' + s.pub.accepted[m.id] + '" data-in="modQty" data-id="' + m.id + '" /></div>' : "";
         var declined = s.pub.declined[m.id] && !on && ok && m.goalName ? '<p class="sx-gl__w">Not included, so “' + esc(m.goalName) + "” stays not fully covered.</p>" : "";
         var unavailable = !ok && !inc ? '<p class="sx-gl__w">Not available with ' + esc(e.name) + ". It is not selected and is excluded from the total.</p>" : "";
-        return '<div class="sx-mod' + (on ? " is-on" : "") + (ok ? "" : " is-off") + '"' + (ok ? "" : ' aria-disabled="true"') + '><div class="sx-mod__t"><strong>' + esc(m.name) + '</strong><span class="sx-mod__d">' + why + esc(m.why) + '</span><span class="sx-mod__p">' + price + " " + (m.status !== "illustrative" ? CEP.status(m.status) : "") + "</span>" + qty + declined + unavailable + '</div><div class="sx-mod__a">' + act + "</div></div>";
+        var includedLine = inc ? '<p class="cep-addon-inc">' + CEP.ic.check + "<span>Included in " + esc(short(e)) + "</span></p>" : "";
+        return '<div class="sx-mod' + (on ? " is-on" : "") + (ok ? "" : " is-off") + '"' + (ok ? "" : ' aria-disabled="true"') + '><div class="sx-mod__t"><div class="cep-addon-h">' + ico + "<strong>" + esc(dispName) + "</strong></div><span class=\"sx-mod__d\">" + why + esc(m.why) + "</span>" + includedLine + qty + declined + unavailable + (act ? '<div class="sx-mod__a">' + act + "</div>" : "") + '</div><div class="cep-addon-p">' + priceInner + "</div></div>";
       }).join("") + "</div>";
     }
     if (est.credits && est.credits.incremental > 0) {
@@ -751,6 +775,45 @@
         return '<button type="button" class="sx-opt' + (s.pub.model === b.id ? " is-on" : "") + (chk.ok ? "" : " is-off") + '" data-act="model" data-id="' + b.id + '" aria-pressed="' + (s.pub.model === b.id) + '"' + (chk.ok ? "" : ' aria-disabled="true" data-allow-disabled') + ">" + ico + '<span class="sx-opt__n">' + esc(b.name) + '</span><span class="sx-opt__s">' + esc(b.desc) + "</span>" + (chk.ok ? "" : "<em>" + esc(chk.reasons.join(" ")) + " Try " + chk.alternative + ".</em>") + "</button>";
       }).join("") + "</div></fieldset>";
     }
+    (function () {
+      var plans = FX.successPlans || [];
+      if (!plans.length) return;
+      if (!s.pub.successPlan) s.pub.successPlan = "standard";
+      var chosenSp = s.pub.successPlan;
+      var feats = [];
+      plans.forEach(function (p) {
+        (p.features || []).forEach(function (f) { if (feats.indexOf(f) < 0) feats.push(f); });
+      });
+      function spHas(pi, feat) {
+        var i;
+        for (i = 0; i <= pi; i++) {
+          if ((plans[i].features || []).indexOf(feat) >= 0) return true;
+        }
+        return false;
+      }
+      function spCls(p) { return p.id === chosenSp ? " is-sel" : ""; }
+      var dash = '<span class="cep-dash" aria-hidden="true">—</span>';
+      h += '<div class="cep-sp"><h2 class="sx-h4">Success Plans</h2>';
+      h += '<div class="sx-tblw cep-cmpw"><table class="sx-tbl cep-cmp" id="cep-sp-tbl"><caption class="sx-vh">Compare Success Plans. Feature status is included or not included.</caption><thead><tr><th scope="col" aria-label="Feature"></th>' + plans.map(function (p) {
+        return '<th scope="col" class="' + spCls(p).trim() + '"' + (p.id === chosenSp ? ' aria-current="true"' : "") + ">" +
+          '<span class="cep-cmp-tagslot"></span>' +
+          '<span class="cep-cmp-ed">' + esc(p.name) + "</span>" +
+          (p.includedNote ? '<span class="cep-sp-note">' + esc(p.includedNote) + "</span>" : "") +
+          "</th>";
+      }).join("") + "</tr></thead><tbody>";
+      feats.forEach(function (feat, fi) {
+        h += '<tr class="cep-feat-row' + (fi === feats.length - 1 ? " cep-feat-block-end" : "") + '"><th scope="row"><span class="cep-th-lab">' + esc(feat) + "</span></th>" + plans.map(function (p, pi) {
+          var on = spHas(pi, feat);
+          return '<td class="' + spCls(p).trim() + '">' + (on ? CEP.ic.check + '<span class="sx-vh">Included</span>' : dash + '<span class="sx-vh">Not included</span>') + "</td>";
+        }).join("") + "</tr>";
+      });
+      h += '<tr class="cep-cmp-act"><th scope="row"></th>' + plans.map(function (p) {
+        if (p.id === chosenSp) {
+          return '<td class="' + spCls(p).trim() + '"><span class="cep-cmp-sel" role="status" aria-current="true" aria-label="' + esc(p.name) + ' included">' + CEP.ic.check + " Included</span></td>";
+        }
+        return '<td class="' + spCls(p).trim() + '"><button type="button" class="sf-cta sf-cta--secondary sf-cta--medium" data-act="pickSuccess" data-id="' + p.id + '">Upgrade</button></td>';
+      }).join("") + "</tr></tbody></table></div></div>";
+    })();
     h += '<details class="sx-det sx-det--box"><summary>Assumptions and price details</summary><ul>' + est.assumptions.map(function (a) { return "<li>" + esc(a) + "</li>"; }).join("") + "<li>Price source: " + esc(FX.meta.priceSource) + ". Status: illustrative list price, not approved for customer use.</li></ul></details>";
     h += stepNav(bk[0], bk[1], null, null);
     return CEP.page(h, { rail: true, crumbs: CEP.crumbs(STEPS, 2) });

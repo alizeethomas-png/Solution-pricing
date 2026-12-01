@@ -237,6 +237,32 @@
       { id: "payg", name: "Pay as you go", desc: "No commitment; usage billed monthly in arrears at list rate." }
     ],
 
+    /* Success Plans copy from salesforce.com (screenshot, 2026-12-01).
+       No public list prices in that source; Standard is included in all licenses. */
+    successPlans: [
+      { id: "standard", name: "Standard Success Plan",
+        includedNote: "Included in all licenses",
+        features: [
+          "Access to Knowledge Articles, documentation, and Trailhead",
+          "Global Trailblazer Community"
+        ] },
+      { id: "premier", name: "Premier Success Plan",
+        includedNote: "Included with Core, Advanced, and Max licenses",
+        features: [
+          "Expert guidance and product education",
+          "Health checks and recommendations",
+          "Access to 24/7 support for business-stopping issues"
+        ] },
+      { id: "signature", name: "Signature Success Plan",
+        includedNote: "Contact your account executive",
+        features: [
+          "Designated Customer Success Manager",
+          "Salesforce Health Insights",
+          "Proactive Monitoring and Key Event Management",
+          "Fastest 24/7 support response times"
+        ] }
+    ],
+
     /* Real, existing salesforce.com trials (verified 2026-11-03). No demos.
        Edition pages still use legacy names: Core replaced Enterprise
        Edition, Advanced replaced Unlimited Edition. No public Max trial
