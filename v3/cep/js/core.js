@@ -15,9 +15,9 @@
     return {
       v: 1, session: newSession(), participant: "", variant: "guided",
       ctx: { industry: null, size: null, region: "na", cloud: "crm", goals: [], freeText: "", suggested: [], skipped: false },
-      view: { period: "mo", audience: null, featAll: false, indAll: false },
+      view: { period: "mo", audience: null, audienceDone: false, featAll: false, indAll: false },
       me: { signedIn: false, email: "", name: "" }, pendingGate: null,
-      pub: { ed: null, seats: null, billing: "monthly", accepted: {}, declined: {}, actions: 0, currency: "USD", model: "prepurchase", successPlan: "standard", saved: [], compare: [], next: null, lastRoute: "#/audience", browseProduct: "all" },
+      pub: { ed: null, seats: null, billing: "monthly", accepted: {}, declined: {}, actions: 0, currency: "USD", model: "prepurchase", successPlan: "standard", saved: [], compare: [], next: null, lastRoute: "#/explore", browseProduct: "all" },
       trial: { state: null, tasks: [], kind: null },
       hand: { consent: false, name: "", email: "", company: "", phone: "", sent: false, declined: false, include: { goals: true, products: true, estimate: true, assumptions: true, context: true } },
       acct: { role: null, signedIn: false, mode: null,
@@ -47,6 +47,9 @@
     });
     return a;
   }
+  CEP.hasAudience = function () {
+    return !!(CEP.S && CEP.S.view && CEP.S.view.audienceDone && (CEP.S.view.audience === "new" || CEP.S.view.audience === "existing"));
+  };
   CEP.S = load();
   if (!CEP.S.seller.A) { CEP.S.seller.A = JSON.parse(JSON.stringify(FX.commit.scenarios.A)); CEP.S.seller.B = JSON.parse(JSON.stringify(FX.commit.scenarios.B)); }
   CEP.save = function () {
@@ -402,7 +405,7 @@
     if (!confirm("Clear your goals and selections and start over?")) return;
     var keep = CEP.S.me && CEP.S.me.signedIn ? CEP.S.pub.saved : [];
     var f = fresh(); CEP.S.ctx = f.ctx; CEP.S.pub = f.pub; CEP.S.pub.saved = keep; CEP.S.trial = f.trial; CEP.S.hand = f.hand; CEP.save();
-    CEP.S.view = CEP.S.view || {}; CEP.S.view.audience = null;
+    CEP.S.view = CEP.S.view || {}; CEP.S.view.audience = null; CEP.S.view.audienceDone = false;
     CEP.track("context_changed", { reset: true }); location.hash = "#/audience"; CEP.render();
   };
 
@@ -549,8 +552,9 @@
 
   CEP.boot = function () {
     var h = location.hash;
-    if (!h || h === "#" || h === "#/") {
-      history.replaceState(null, "", (location.pathname || "") + (location.search || "") + "#/audience");
+    var dest = CEP.hasAudience() ? "#/explore" : "#/audience";
+    if (!h || h === "#" || h === "#/" || (h === "#/audience" && CEP.hasAudience())) {
+      history.replaceState(null, "", (location.pathname || "") + (location.search || "") + dest);
     }
     CEP.render();
   };
