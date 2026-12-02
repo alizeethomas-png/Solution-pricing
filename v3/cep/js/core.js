@@ -6,7 +6,7 @@
 (function () {
   "use strict";
   var FX = window.CEP_FX, E = window.CEP_ENGINE;
-  var KEY = "cep.proto.v6";
+  var KEY = "cep.proto.v7";
   var CEP = window.CEP = { FX: FX, E: E, routes: {}, act: {}, inp: {}, views: {} };
 
   /* ── state ────────────────────────────────────────────────────── */
@@ -15,9 +15,9 @@
     return {
       v: 1, session: newSession(), participant: "", variant: "guided",
       ctx: { industry: null, size: null, region: "na", cloud: "crm", goals: [], freeText: "", suggested: [], skipped: false },
-      view: { period: "mo", audience: "new", featAll: false, indAll: false },
+      view: { period: "mo", audience: null, featAll: false, indAll: false },
       me: { signedIn: false, email: "", name: "" }, pendingGate: null,
-      pub: { ed: null, seats: null, billing: "monthly", accepted: {}, declined: {}, actions: 0, currency: "USD", model: "prepurchase", successPlan: "standard", saved: [], compare: [], next: null, lastRoute: "#/explore", browseProduct: "all" },
+      pub: { ed: null, seats: null, billing: "monthly", accepted: {}, declined: {}, actions: 0, currency: "USD", model: "prepurchase", successPlan: "standard", saved: [], compare: [], next: null, lastRoute: "#/audience", browseProduct: "all" },
       trial: { state: null, tasks: [], kind: null },
       hand: { consent: false, name: "", email: "", company: "", phone: "", sent: false, declined: false, include: { goals: true, products: true, estimate: true, assumptions: true, context: true } },
       acct: { role: null, signedIn: false, mode: null,
@@ -402,7 +402,8 @@
     if (!confirm("Clear your goals and selections and start over?")) return;
     var keep = CEP.S.me && CEP.S.me.signedIn ? CEP.S.pub.saved : [];
     var f = fresh(); CEP.S.ctx = f.ctx; CEP.S.pub = f.pub; CEP.S.pub.saved = keep; CEP.S.trial = f.trial; CEP.S.hand = f.hand; CEP.save();
-    CEP.track("context_changed", { reset: true }); location.hash = "#/explore"; CEP.render();
+    CEP.S.view = CEP.S.view || {}; CEP.S.view.audience = null;
+    CEP.track("context_changed", { reset: true }); location.hash = "#/audience"; CEP.render();
   };
 
   /* ── layout wrapper ───────────────────────────────────────────── */
@@ -549,7 +550,7 @@
   CEP.boot = function () {
     var h = location.hash;
     if (!h || h === "#" || h === "#/") {
-      history.replaceState(null, "", (location.pathname || "") + (location.search || "") + "#/explore");
+      history.replaceState(null, "", (location.pathname || "") + (location.search || "") + "#/audience");
     }
     CEP.render();
   };

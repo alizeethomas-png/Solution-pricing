@@ -5,7 +5,7 @@
   "use strict";
   var CEP = window.CEP, FX = CEP.FX, E = CEP.E, esc = CEP.esc, S = function () { return CEP.S; };
   var R = CEP.routes, A = CEP.act, I = CEP.inp;
-  var STEPS = [["About you", "#/explore"], ["Options", "#/recommend"], ["Customize", "#/estimate"], ["Next steps", "#/next"]];
+  var STEPS = [["Customer or Prospect", "#/audience"], ["About you", "#/explore"], ["Options", "#/recommend"], ["Customize", "#/estimate"], ["Next steps", "#/next"]];
 
   var ROW_TIPS = {
     Price: "List price per user per month. The total below is for the number of users you entered, before taxes and add-ons.",
@@ -86,51 +86,57 @@
     g_commerce: gsv('<path d="M5 8h14l-1.2 11H6.2z"/><path d="M9 8a3 3 0 0 1 6 0"/>')
   };
 
-  /* ═════════ HOME: one screen, switch + 3 steps + action ═════════ */
-  var HOW = {
-    "new": { label: "I’m new to Salesforce", steps: [
-      ["Tell us about your business", "Region, company size, industry and goals"],
-      ["Compare your options", "See what each one covers and costs per month"],
-      ["Try it free or talk to us", "Start a 30-day trial or get help from a specialist"]] },
-    existing: { label: "I’m already a customer", steps: [
-      ["Sign in", "Use your Salesforce login. No questionnaire."],
-      ["See what you have", "Your seats, contract dates and Flex Credit balance"],
-      ["Add seats or top up credits", "See the exact cost before you order"]] }
-  };
-  R["/"] = function () {
-    var s = S(), guided = s.variant === "guided", cur = (s.view && s.view.audience) || "new", d = HOW[cur];
-    var h = '<div class="sf-blade-region region-cloudblue"><section class="blade cep-home"><div class="blade__content"><div class="cep-home__in">' +
-      '<h1 class="sx-h1 cep-home__h">Salesforce Pricing</h1><h2 class="sx-h3 cep-home__h2">' + esc(FX.copy.hubTitle) + '</h2><p class="sx-lead cep-home__lead">' + esc(FX.copy.hubLead) + "</p>" +
-      '<p class="cep-expect">' + CEP.ic.info + " <span>" + esc(FX.copy.expect) + "</span></p>" +
-      '<div class="cep-aud cep-aud--home" role="tablist" aria-label="Choose your situation">' + ["new", "existing"].map(function (k) {
-        var on = k === cur;
-        return '<button type="button" role="tab" id="aud-' + k + '" aria-selected="' + on + '" aria-controls="aud-panel" tabindex="' + (on ? "0" : "-1") + '" class="cep-aud__b' + (on ? " is-on" : "") + '" data-act="audience" data-v="' + k + '">' + esc(HOW[k].label) + "</button>";
-      }).join("") + "</div>" +
-      '<div id="aud-panel" role="tabpanel" aria-labelledby="aud-' + cur + '"><ol class="cep-steps3">' + d.steps.map(function (st, i) {
-        return '<li><span class="cep-steps3__n" aria-hidden="true">' + (i + 1) + '</span><span class="cep-steps3__t"><strong>' + esc(st[0]) + "</strong><span>" + esc(st[1]) + "</span></span></li>";
-      }).join("") + "</ol>";
-    if (cur === "existing") h += '<div class="cep-home__cta"><a class="sf-cta sf-cta--primary sf-cta--hero" href="#/account" data-act="entry" data-entry="B" data-allow-disabled>Sign in</a></div>';
-    else if (guided) h += '<div class="cep-home__cta"><a class="sf-cta sf-cta--primary sf-cta--hero" href="#/start" data-act="entry" data-entry="guided" data-allow-disabled>Find my plan</a><a class="sx-link cep-home__alt" href="#/editions" data-act="entry" data-entry="editions" data-allow-disabled>Know what you want? Compare packaged editions →</a></div>';
-    else h += '<div class="cep-home__cta"><a class="sf-cta sf-cta--primary sf-cta--hero" href="#/editions" data-act="entry" data-entry="editions" data-allow-disabled>Compare packaged editions</a><a class="sx-link cep-home__alt" href="#/start" data-act="entry" data-entry="guided" data-allow-disabled>Not sure? Find my plan →</a></div>';
-    h += "</div></div></div></section></div>";
-    return h;
-  };
+  /* ═════════ STEP 1 · CUSTOMER OR PROSPECT ═════════
+     Restores the original v3 first screen (hub “I’m new / I’m already
+     a customer”) as a wizard step. Original routing is unchanged:
+     Prospect → About you; Customer → sign in to expand. */
+  var AUDIENCE = [
+    { id: "existing", n: "Customer", s: "I’m already a Salesforce customer. Sign in to add seats or top up Flex Credits.", icon: "user" },
+    { id: "new", n: "Prospect", s: "I’m new to Salesforce. Tell us about your business and compare options.", icon: "target" }
+  ];
+  function audiencePage() {
+    var cur = S().view && S().view.audience;
+    var picked = cur === "new" || cur === "existing";
+    S().pub.lastRoute = "#/audience";
+    var h = '<h1 class="sx-h2">Customer or Prospect</h1><p class="sx-sub">Choose one to continue. We’ll send you down the matching path.</p>';
+    h += '<div class="cep-tiles cep-tiles--audience" role="radiogroup" aria-label="Customer or Prospect">';
+    h += AUDIENCE.map(function (o) {
+      var on = cur === o.id;
+      return '<button type="button" class="sx-opt cep-aud-card' + (on ? " is-on" : "") + '" role="radio" id="aud-' + o.id + '" aria-checked="' + on + '" data-act="audience" data-v="' + o.id + '">' +
+        '<i class="icon icon--' + o.icon + '" aria-hidden="true"></i>' +
+        '<span class="sx-opt__n">' + esc(o.n) + "</span>" +
+        '<span class="sx-opt__s">' + esc(o.s) + "</span></button>";
+    }).join("");
+    h += "</div>";
+    h += stepNav("../index.html", "Back", "#/explore", "Continue", { act: "toAudience", disabled: !picked });
+    return CEP.page('<div class="cep-explore">' + h + "</div>", { crumbs: CEP.crumbs(STEPS, 0) });
+  }
+  R["/audience"] = audiencePage;
+  R["/"] = audiencePage;
   A.audience = function (el) {
     var v = el.getAttribute("data-v"); S().view = S().view || {}; S().view.audience = v;
     CEP.track("context_changed", { audience: v }); CEP.save(); CEP.render();
     var t = document.getElementById("aud-" + v); if (t) t.focus();
   };
   document.addEventListener("keydown", function (e) {
-    var t = e.target.closest && e.target.closest(".cep-aud__b"); if (!t) return;
-    if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); A.audience({ getAttribute: function () { return t.getAttribute("data-v") === "new" ? "existing" : "new"; } }); }
+    var t = e.target.closest && e.target.closest(".cep-aud-card"); if (!t) return;
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      A.audience({ getAttribute: function () { return t.getAttribute("data-v") === "new" ? "existing" : "new"; } });
+    }
   });
+  A.toAudience = function () {
+    var v = S().view && S().view.audience;
+    if (v === "existing") { CEP.track("pricing_entry", { entry: "B" }); CEP.go("#/account"); return; }
+    if (v === "new") { CEP.track("pricing_entry", { entry: "guided" }); CEP.go("#/explore"); }
+  };
   A.entry = function (el) { CEP.track("pricing_entry", { entry: el.getAttribute("data-entry") }); location.hash = el.getAttribute("href"); };
 
   /* ═════════ FIND MY PLAN entry: resume screen when there is progress ═════════ */
   function hasProgress() { var s = S(); return s.ctx.goals.length > 0 || !!s.pub.ed; }
   R["/start"] = function () {
     var s = S();
-    if (!hasProgress()) { CEP.afterRender = function () { location.replace(location.href.split("#")[0] + "#/explore"); }; return R["/explore"](); }
+    if (!hasProgress()) { CEP.afterRender = function () { location.replace(location.href.split("#")[0] + "#/audience"); }; return R["/audience"](); }
     var est = CEP.est(), ed = s.pub.ed ? CEP.viewEd(s.pub.ed) : null;
     var h = '<div class="cep-resume"><h1 class="sx-h2">Pick up where you left off</h1><p class="sx-sub">We saved your answers on this device.</p><ul class="cep-kv">' +
       '<li><span>Goals</span>' + (s.ctx.goals.map(function (g) { return esc(E.goal(g).name); }).join(", ") || "None yet") + "</li>" +
@@ -144,12 +150,13 @@
   A.resumeNew = function () {
     var s = S(), saved = s.pub.saved, ctx0 = JSON.parse(JSON.stringify(s.ctx));
     s.ctx = { industry: null, size: null, region: "na", cloud: "crm", goals: [], freeText: "", suggested: [], skipped: false };
-    var p = s.pub; p.ed = null; p.edPicked = false; p.seats = null; p.accepted = {}; p.declined = {}; p.actions = 0; p.lastRoute = "#/explore"; p.origin = null; p.saved = saved;
+    var p = s.pub; p.ed = null; p.edPicked = false; p.seats = null; p.accepted = {}; p.declined = {}; p.actions = 0; p.lastRoute = "#/audience"; p.origin = null; p.saved = saved;
+    s.view = s.view || {}; s.view.audience = null;
     s.trial = { state: null, tasks: [], kind: null };
-    CEP.track("context_changed", { reset: true, from: ctx0.goals }); CEP.save(); CEP.go("#/explore");
+    CEP.track("context_changed", { reset: true, from: ctx0.goals }); CEP.save(); CEP.go("#/audience");
   };
 
-  /* ═════════ STEP 1 · ABOUT YOU ═════════ */
+  /* ═════════ STEP 2 · ABOUT YOU ═════════ */
   function stepNav(back, backLbl, next, nextLbl, opts) {
     opts = opts || {};
     return '<div class="cep-stepnav"><a class="sf-cta-back" href="' + back + '">' + esc(backLbl || "Back") + "</a>" +
@@ -177,8 +184,8 @@
     } else h += '<div class="cep-tiles">' + FX.goals.map(gcard).join("") + "</div>";
     h += "</fieldset>";
     var n = c.goals.length;
-    h += stepNav("#/", "Back", "#/recommend", "See options", { act: "toOptions", disabled: !n });
-    return CEP.page('<div class="cep-explore">' + h + "</div>", { crumbs: CEP.crumbs(STEPS, 0) });
+    h += stepNav("#/audience", "Back", "#/recommend", "See options", { act: "toOptions", disabled: !n });
+    return CEP.page('<div class="cep-explore">' + h + "</div>", { crumbs: CEP.crumbs(STEPS, 1) });
   };
   function q(label, key, opts, cur, cls) {
     return '<fieldset class="sx-q"><legend class="sx-q__l">' + esc(label) + ' <span class="cep-opt">(optional)</span></legend><div class="' + cls + '">' + opts.map(function (o) {
@@ -285,7 +292,7 @@
     return "<strong>No " + lab + " edition</strong><small>Not offered for this selection.</small>";
   }
 
-  /* ═════════ STEP 2 · OPTIONS: why-blade + one comparison table ═════════ */
+  /* ═════════ STEP 3 · OPTIONS: why-blade + one comparison table ═════════ */
   R["/recommend"] = function () {
     var s = S(), c = s.ctx, ent = CEP.isEnt();
     if (!c.goals.length) { CEP.afterRender = function () { location.replace(location.href.split("#")[0] + "#/explore"); }; return R["/explore"](); }
@@ -526,7 +533,7 @@
     h += '<p class="sx-fine">' + (ent ? "Enterprise pricing is tailored by Sales. Public list prices are on the packaged editions page." : "Source: Portfolio 2.0 Product Explorer industry BOMs. Illustrative list prices for research; not a quote. Excludes taxes.") + "</p>";
     h += stepNav("#/explore", "Back", null, null);
     CEP.track("recommendation_viewed", { rec: rec ? rec.id : null, cloud: c.cloud, industry: c.industry });
-    return CEP.page(h, { rail: true, top: top, crumbs: CEP.crumbs(STEPS, 1) });
+    return CEP.page(h, { rail: true, top: top, crumbs: CEP.crumbs(STEPS, 2) });
   };
   function short(e) {
     if (e && e.name) return e.name.replace(/ Cloud/g, "");
@@ -670,7 +677,7 @@
   A.billing = function (el) { S().pub.billing = el.getAttribute("data-v"); CEP.track("price_assumptions_changed", { billing: S().pub.billing }); CEP.save(); CEP.render(); };
   I.cur = function (el) { S().pub.currency = el.value; CEP.track("price_assumptions_changed", { currency: el.value }); CEP.save(); CEP.render(); };
 
-  /* ═════════ STEP 3 · CUSTOMIZE ═════════ */
+  /* ═════════ STEP 4 · CUSTOMIZE ═════════ */
   function backFromCustomize() { return S().pub.origin === "editions" ? ["#/editions", "Back to editions"] : ["#/recommend", "Back"]; }
   R["/estimate"] = function () {
     var s = S(), bk = backFromCustomize();
@@ -684,9 +691,9 @@
       hh += '<p class="sx-fine">Not 1,000+ employees? <a href="#/explore">Change company size</a> to see an estimate.</p>';
       hh += stepNav(bk[0], bk[1], null, null);
       CEP.track("estimate_rendered", { enterprise: true, tailored: true });
-      return CEP.page(hh, { rail: true, crumbs: CEP.crumbs(STEPS, 2) });
+      return CEP.page(hh, { rail: true, crumbs: CEP.crumbs(STEPS, 3) });
     }
-    if (!s.pub.ed) return CEP.page('<h1 class="sx-h2">Choose an option first</h1><p class="sx-sub">Your answers are saved.</p>' + stepNav("#/recommend", "Back to options", null, null), { rail: true, crumbs: CEP.crumbs(STEPS, 2) });
+    if (!s.pub.ed) return CEP.page('<h1 class="sx-h2">Choose an option first</h1><p class="sx-sub">Your answers are saved.</p>' + stepNav("#/recommend", "Back to options", null, null), { rail: true, crumbs: CEP.crumbs(STEPS, 3) });
     s.pub.lastRoute = "#/estimate";
     var est = CEP.est(), e = est.edition, sel = CEP.sel();
     var h = '<h1 class="sx-h2">Customize your estimate</h1><p class="sx-sub">Your main number comes first. Adjust the edition and users (seats), then include add-ons if you need them.</p>';
@@ -816,10 +823,10 @@
     })();
     h += '<details class="sx-det sx-det--box"><summary>Assumptions and price details</summary><ul>' + est.assumptions.map(function (a) { return "<li>" + esc(a) + "</li>"; }).join("") + "<li>Price source: " + esc(FX.meta.priceSource) + ". Status: illustrative list price, not approved for customer use.</li></ul></details>";
     h += stepNav(bk[0], bk[1], null, null);
-    return CEP.page(h, { rail: true, crumbs: CEP.crumbs(STEPS, 2) });
+    return CEP.page(h, { rail: true, crumbs: CEP.crumbs(STEPS, 3) });
   };
 
-  /* ═════════ STEP 4 · NEXT STEPS (final page) ═════════ */
+  /* ═════════ STEP 5 · NEXT STEPS (final page) ═════════ */
   R["/next"] = function () {
     var s = S(), ent = CEP.isEnt();
     if (!s.pub.ed && !ent) return R["/estimate"]();
@@ -835,7 +842,7 @@
     if (e && E.isSmb(e.id) && !ent) h += '<p class="sx-fine">Ready to buy ' + esc(e.name) + '? <button class="sx-link" data-act="buyOnline">Buy online</button></p>';
     else if (e && !ent) h += '<p class="sx-fine">' + esc(e.name) + " is bought with a Salesforce account team, so there’s no online checkout.</p>";
     h += stepNav("#/estimate", "Back", null, null);
-    return CEP.page(h, { rail: true, crumbs: CEP.crumbs(STEPS, 3) });
+    return CEP.page(h, { rail: true, crumbs: CEP.crumbs(STEPS, 4) });
   };
 
   /* ── account gate: Save, Compare, Download and Start free trial ── */
@@ -1023,7 +1030,7 @@
   R["/try"] = function () {
     var s = S(), e = s.pub.ed ? CEP.viewEd(s.pub.ed) : null, f = s.rs.failures, t = s.trial;
     var h = '<h1 class="sx-h2">Try before you decide</h1>';
-    if (!e) return CEP.page(h + '<p class="sx-sub">Choose an option first so we can show the right trial.</p><a class="sf-cta sf-cta--primary sf-cta--medium" href="#/recommend">See options</a>', { rail: true, crumbs: CEP.crumbs(STEPS, 3) });
+    if (!e) return CEP.page(h + '<p class="sx-sub">Choose an option first so we can show the right trial.</p><a class="sf-cta sf-cta--primary sf-cta--medium" href="#/recommend">See options</a>', { rail: true, crumbs: CEP.crumbs(STEPS, 4) });
     var tr = trialFor(e.id), ind = FX.industries.filter(function (i) { return i.id === s.ctx.industry; })[0] || null;
     var ucs = useCasesFor(ind ? ind.id : "other");
     var uc = t.useCase ? ucs.filter(function (u) { return u.id === t.useCase; })[0] : null;
@@ -1040,7 +1047,7 @@
         h += '<p class="sx-fine">Use-case starters are a prototype concept: the trial is real, the guided steps run on this page.</p></div>';
       }
       h += '<p class="sx-fine"><button class="sx-link" data-act="trialEnd">Pick a different use case</button></p>' + stepNav("#/next", "Back to next steps", null, null);
-      return CEP.page(h, { rail: true, crumbs: CEP.crumbs(STEPS, 3) });
+      return CEP.page(h, { rail: true, crumbs: CEP.crumbs(STEPS, 4) });
     }
 
     h += '<p class="sx-sub">Start a real 30-day trial of ' + esc(tr.product) + " on salesforce.com. Pick a use case for your industry and we’ll guide your first steps.</p>";
@@ -1071,7 +1078,7 @@
     h += '<div class="cep-custom"><div><h3 class="sx-h4" style="margin:0">Have your own use case?</h3><p class="sx-mod__d">A specialist can set up a trial around your process and data needs.</p></div><a class="sf-cta sf-cta--secondary sf-cta--medium" href="#/handoff" data-act="next" data-v="sales" data-allow-disabled>Talk to Sales</a></div>';
     h += '<p class="sx-fine">Trials are real salesforce.com trials. Use-case starters are a prototype concept for research.</p>';
     h += stepNav("#/next", "Back to next steps", null, null);
-    return CEP.page(h, { rail: true, crumbs: CEP.crumbs(STEPS, 3) });
+    return CEP.page(h, { rail: true, crumbs: CEP.crumbs(STEPS, 4) });
   };
   A.startTrial = function (el) {
     var s = S(), uc = el.getAttribute("data-uc"), tr = trialFor(s.pub.ed);

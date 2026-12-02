@@ -1030,6 +1030,26 @@ input[type="password"]:focus { border-color: var(--sx-accent); }
   min-height: 72px;
   padding-block: var(--space-content-md, 16px);
 }
+.cep-tiles--audience {
+  justify-content: center;
+  gap: var(--space-content-md, 16px);
+  margin-top: var(--space-content-lg, 24px);
+}
+.cep-tiles--audience .sx-opt {
+  flex: 1 1 240px;
+  max-width: 320px;
+  min-height: 160px;
+  padding: var(--space-content-lg, 24px) var(--space-content-md, 16px);
+}
+.cep-tiles--audience .icon {
+  width: 40px;
+  height: 40px;
+  color: var(--color-on-surface-1, #001E5B);
+  margin-bottom: var(--space-interactive-2xs, 4px);
+}
+.cep-tiles--audience .sx-opt__n {
+  font-size: var(--font-size-16, 16px);
+}
 .cep-tiles--industry { margin-bottom: 0; }
 .cep-ind-extra { display: contents; }
 .cep-ind-extra[hidden] { display: none; }
