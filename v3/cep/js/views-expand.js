@@ -13,6 +13,7 @@
   var CEP = window.CEP, FX = CEP.FX, E = CEP.E, esc = CEP.esc, S = function () { return CEP.S; };
   var R = CEP.routes, A = CEP.act, I = CEP.inp, AC = FX.account, CR = AC.credits;
   CEP.stepHandlers = CEP.stepHandlers || {};
+  var ACCT_STEPS = [["Build order", "#/account"], ["Review", null], ["Confirmation", null]];
 
   function cart() {
     var a = S().acct;
@@ -44,8 +45,9 @@
   /* ═════════ SIGN-IN ═════════ */
   function signIn() {
     var a = S().acct, em = a.email || "";
-    var h = '<h1 class="sx-vh">Sign in to expand</h1>' + CEP.tbid({ ctx: "customer", mode: "signin", email: em, err: a.signinErr, purpose: "Log in to add seats, top up Flex Credits, or both." });
-    return CEP.page('<div class="cep-tb-page">' + h + "</div>", { narrow: true });
+    var h = '<p class="cep-acct-back"><a class="sf-cta-back" href="#/audience">Back</a></p>' +
+      '<h1 class="sx-vh">Sign in to expand</h1>' + CEP.tbid({ ctx: "customer", mode: "signin", email: em, err: a.signinErr, purpose: "Log in to add seats, top up Flex Credits, or both." });
+    return CEP.page('<div class="cep-tb-page">' + h + "</div>");
   }
   I.lgU = function (el) { S().acct.email = el.value; CEP.save(); };
   A.signIn = function () {
@@ -72,7 +74,7 @@
     if (!c.effective || c.effective < FX.meta.today) c.effective = FX.meta.today; // a start date never sits in the past
     var q = quote(), pos = E.creditPosition(f), days = E.daysInclusive(FX.meta.today, AC.termEnd);
     CEP.track("footprint_viewed", { role: a.role });
-    var h = acctBar();
+    var h = acctBar() + CEP.crumbs(ACCT_STEPS, 0) + '<p class="cep-acct-back"><a class="sf-cta-back" href="#/audience">Back</a></p>';
     if (a.lastOrder && q.empty) h += CEP.note("ok", "Order " + esc(a.lastOrder.id) + " was placed (simulated). You can start another one below.");
     if (f.stale) h += CEP.note("w", "<strong>Your account data may be out of date</strong> (last synced 3 days ago, simulated). Ordering is paused until you refresh. <button class=\"sx-link\" data-act=\"refreshAcct\">Refresh account data</button>");
     if (a.role === "admin") h += CEP.note("", "<strong>You can prepare this order but not place it.</strong> " + esc(AC.users.buyer.name) + " is the authorized buyer. When you’re ready, send it to them for approval.");
@@ -241,7 +243,7 @@
     if (c.step === "done" && c.order) return R["/account/done"]();
     if (!q.ok) { c.step = "edit"; CEP.afterRender = function () { location.hash = "#/account"; }; return builder(null); }
     var changed = f.priceChanged && !c.ackRate && q.seatLines.some(function (l) { return l.lic.id === "sales_adv"; });
-    var h = acctBar() + CEP.crumbs([["Build order", "#/account"], ["Review", null], ["Confirmation", null]], 1) + '<h1 class="sx-h2">Review your order</h1>';
+    var h = acctBar() + CEP.crumbs(ACCT_STEPS, 1) + '<h1 class="sx-h2">Review your order</h1>';
     if (changed) { var base = AC.licenses[0].rate; h += CEP.note("w", "<strong>A price changed since you started.</strong> Sales Cloud Advanced is now " + CEP.pu(base + 10, "user/mo") + " (was " + CEP.pu(base, "user/mo") + ", synthetic). Check the new total before you place the order. <div><button class=\"sf-cta sf-cta--secondary sf-cta--medium\" data-act=\"ackRate\">Use the new price</button></div>"); }
     h += '<div class="sx-tblw"><table class="sx-tbl sx-tbl--est"><caption class="sx-vh">Order lines</caption><thead><tr><th scope="col">Item</th><th scope="col">Details</th><th scope="col">Due now</th></tr></thead><tbody>';
     q.seatLines.forEach(function (l) {
@@ -279,7 +281,7 @@
     if (needSignin()) return signIn();
     var c = cart(), o = c.order;
     if (!o) return builder(null);
-    var h = acctBar() + '<div class="cep-confirm"><p class="cep-proto-tag">SIMULATED ORDER — NOTHING WAS CHARGED OR PROVISIONED</p><h1 class="sx-h2">Order placed</h1><p class="sx-sub">Order ' + esc(o.id) + " · " + new Date(o.at).toLocaleString() + "</p>";
+    var h = acctBar() + CEP.crumbs(ACCT_STEPS, 2) + '<div class="cep-confirm"><p class="cep-proto-tag">SIMULATED ORDER — NOTHING WAS CHARGED OR PROVISIONED</p><h1 class="sx-h2">Order placed</h1><p class="sx-sub">Order ' + esc(o.id) + " · " + new Date(o.at).toLocaleString() + "</p>";
     h += '<div class="sx-tblw"><table class="sx-tbl"><tbody>' + o.lines.map(function (l) { return '<tr><th scope="row">' + esc(l[0]) + "<small>" + esc(l[1]) + "</small></th><td>" + esc(l[2]) + "</td></tr>"; }).join("") + '<tr class="is-total"><th scope="row">Due on your next invoice</th><td>' + E.money(o.due) + "</td></tr></tbody></table></div>";
     if (o.ongoing) h += '<p class="sx-fine">Added ongoing cost at today’s rate: ' + CEP.pt(o.ongoing) + ".</p>";
     h += '<div class="cep-prov"><span class="sx-tagline">Activation status</span>' + (o.prov === "pending" ? '<p><span class="sx-chip is-sub">Pending</span> New seats usually appear in Setup and credits in Digital Wallet within a few minutes (simulated). <button class="sx-link" data-act="provRefresh">Refresh status</button></p>' : '<p><span class="sx-chip is-est">Active</span> Seats are ready to assign' + (o.newBalance !== null ? " and your balance is now " + E.credits(o.newBalance) : "") + " (simulated).</p>") + "</div>";

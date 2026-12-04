@@ -131,6 +131,7 @@
 .cep-id strong { font: 600 16px var(--sx-display); color: var(--sx-ink); }
 .cep-id:hover { border-color: rgba(6, 106, 254, 0.40); background: rgba(234, 245, 254, 0.5); box-shadow: 0 12px 14px 0 rgba(6, 106, 254, 0.26); }
 .cep-acctbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; margin-bottom: 20px; background: #fff; border: 2px solid var(--sx-border-hover); border-radius: 12px; }
+.cep-acct-back { margin: 0 0 var(--space-content-sm, 12px); }
 .cep-acctbar > div:first-child { display: flex; flex-direction: column; gap: 2px; }
 .cep-acctbar strong { font: 600 18px var(--sx-display); color: var(--sx-ink); }
 .cep-acctbar--seller { border-color: var(--color-on-surface-1, #001E5B); }
@@ -763,7 +764,8 @@ input[type="password"]:focus { border-color: var(--sx-accent); }
 
 /* ═════════ v5 ═════════ */
 /* Trailblazer ID-style sign-in (pattern from v8 Sales Room "Choose an account") */
-.cep-tb-page { display: flex; justify-content: center; }
+.cep-tb-page { display: flex; flex-direction: column; align-items: center; }
+.cep-tb-page .cep-acct-back { width: min(420px, 100%); }
 .cep-tb { width: min(420px, 100%); margin: 0 auto; padding: 40px 40px 28px; background: #fff; border-radius: 16px; box-shadow: 0 8px 24px -6px rgba(24,24,24,.16); text-align: center; font-family: var(--sx-body); color: var(--color-on-surface-2, #181818); }
 .cep-tb__logo { display: block; width: 72px; height: auto; margin: 0 auto 12px; }
 .cep-tb__badge { display: inline-block; margin: 0 0 14px; padding: 2px 10px; border-radius: 9999px; background: var(--color-fill-info, #EAF5FE); color: var(--color-link, #022AC0); font: 700 12px var(--sx-body); }
@@ -1049,6 +1051,143 @@ input[type="password"]:focus { border-color: var(--sx-accent); }
 }
 .cep-tiles--audience .sx-opt__n {
   font-size: var(--font-size-16, 16px);
+}
+
+/* Gateway: hub copy around the two audience cards, compact so Continue stays in view */
+.cep-gateway {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.cep-gateway__lead {
+  margin: 0 auto var(--space-interactive-xs, 8px);
+  max-width: 56ch;
+  color: var(--color-on-surface-3, #444444);
+  font-size: var(--font-size-16, 16px);
+  line-height: var(--font-line-height-snug, 1.25);
+}
+.cep-gateway .cep-expect {
+  display: inline-flex;
+  gap: var(--space-interactive-xs, 8px);
+  align-items: flex-start;
+  margin: 0 auto;
+  padding: var(--space-interactive-xs, 8px) var(--space-content-sm, 12px);
+  max-width: 640px;
+  background: var(--color-cloud-blue-95, #EAF5FE);
+  border: 1.5px solid var(--color-fill-accent, #066AFE);
+  border-radius: var(--radius-hero-card, 16px);
+  box-shadow: none;
+  color: var(--color-on-surface-1, #001E5B);
+  font-size: var(--font-size-14, 14px);
+  line-height: var(--font-line-height-snug, 1.25);
+  text-align: left;
+}
+.cep-gateway .cep-expect .icon {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: var(--color-fill-accent, #066AFE);
+}
+.cep-gateway .cep-tiles--audience {
+  width: 100%;
+  margin-top: var(--space-content-sm, 12px);
+  margin-bottom: 0;
+}
+.cep-gateway .cep-tiles--audience .sx-opt {
+  min-height: 108px;
+  padding: var(--space-content-md, 16px) var(--space-content-sm, 12px);
+}
+.cep-gateway .cep-tiles--audience .icon {
+  width: 32px;
+  height: 32px;
+}
+.cep-gateway .cep-steps3 {
+  width: 100%;
+  max-width: 960px;
+  margin: var(--space-content-sm, 12px) 0 0;
+  padding: 0;
+}
+.cep-gateway .cep-steps3 li {
+  background: rgba(255, 255, 255, 0.5);
+  border: 1.5px solid var(--color-fill-accent, #066AFE);
+  border-radius: var(--radius-hero-card, 16px);
+  box-shadow: 0 8px 24px -6px rgba(24, 24, 24, 0.16);
+  padding: var(--space-interactive-xs, 8px) var(--space-content-sm, 12px);
+}
+.cep-gateway .cep-steps3__n {
+  background: var(--color-fill-accent, #066AFE);
+  color: var(--color-background-1, #FFFFFF);
+}
+.cep-gateway .cep-steps3__t strong {
+  color: var(--color-on-surface-1, #001E5B);
+  font-size: var(--font-size-16, 16px);
+}
+.cep-gateway .cep-steps3__t span {
+  color: var(--color-on-surface-4, #747474);
+}
+.cep-gateway .cep-stepnav {
+  width: 100%;
+  margin-top: var(--space-content-sm, 12px);
+  padding-top: var(--space-content-sm, 12px);
+}
+.cep-gateway .cep-stepnav__hint { display: none; }
+@media (max-width: 767px) {
+  .est-wizard:has(.cep-gateway) .est-wizard__head {
+    padding-block: var(--space-interactive-xs, 8px);
+  }
+  .est-wizard:has(.cep-gateway) .est-wizard__title {
+    font-size: var(--font-size-24, 24px);
+  }
+  .cep-gateway__lead {
+    font-size: var(--font-size-14, 14px);
+    margin-bottom: var(--space-interactive-2xs, 4px);
+  }
+  .cep-gateway .cep-expect {
+    font-size: var(--font-size-14, 14px);
+    padding: var(--space-interactive-xs, 8px) var(--space-content-sm, 12px);
+  }
+  .cep-gateway .cep-tiles--audience {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-interactive-xs, 8px);
+  }
+  .cep-gateway .cep-tiles--audience .sx-opt {
+    max-width: none;
+    min-height: 92px;
+    padding: var(--space-interactive-xs, 8px);
+  }
+  .cep-gateway .cep-tiles--audience .icon {
+    width: 24px;
+    height: 24px;
+  }
+  .cep-gateway .cep-tiles--audience .sx-opt__n {
+    font-size: var(--font-size-14, 14px);
+  }
+  .cep-gateway .cep-steps3 {
+    gap: var(--space-interactive-xs, 8px);
+  }
+  .cep-gateway .cep-steps3__t span { display: block; }
+  .cep-gateway .cep-steps3 li { align-items: flex-start; }
+  .cep-gateway .cep-steps3__t strong {
+    font-size: var(--font-size-14, 14px);
+  }
+  .cep-gateway .cep-stepnav {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    flex-wrap: nowrap;
+    margin-top: var(--space-interactive-xs, 8px);
+    padding-top: var(--space-interactive-xs, 8px);
+    padding-bottom: var(--space-content-sm, 12px);
+    padding-inline-end: 148px;
+    background: var(--color-cloud-blue-90, #CFE9FE);
+  }
+  .cep-gateway .cep-stepnav__hint { display: none; }
+  .cep-gateway .cep-stepnav .sf-cta:not(.sf-cta-back) {
+    flex: 0 0 auto;
+  }
 }
 .cep-tiles--industry { margin-bottom: 0; }
 .cep-ind-extra { display: contents; }

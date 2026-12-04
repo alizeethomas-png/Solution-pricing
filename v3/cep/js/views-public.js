@@ -87,34 +87,52 @@
   };
 
   /* ═════════ GATEWAY · CUSTOMER OR PROSPECT (not a flow step) ═════════
-     Pre-flow page only. Once a choice is stored for the session, this
-     screen is skipped. Both choices enter the same four-step flow. */
+     Shown every time the prototype is entered from the homepage, and
+     whenever the user navigates back to it. Selection is stored for later
+     screens but cleared on each visit so nothing is preselected.
+     Prospect continues at #/explore; Customer at #/account. */
   var AUDIENCE = [
-    { id: "existing", n: "Customer", s: "I’m already a Salesforce customer. Sign in to add seats or top up Flex Credits.", icon: "user" },
-    { id: "new", n: "Prospect", s: "I’m new to Salesforce. Tell us about your business and compare options.", icon: "target" }
+    { id: "new", n: "I’m new to Salesforce", icon: "target" },
+    { id: "existing", n: "I’m already a customer", icon: "user" }
   ];
+  var HOW = {
+    new: [
+      ["Tell us about your business", "Region, company size, industry and goals"],
+      ["Compare your options", "See what each one covers and costs per month"],
+      ["Try it free or talk to us", "Start a 30-day trial or get help from a specialist"]
+    ],
+    existing: [
+      ["Sign in", "Use your Salesforce login. No questionnaire."],
+      ["See what you have", "Your seats, contract dates and Flex Credit balance"],
+      ["Add seats or top up credits", "See the exact cost before you order"]
+    ]
+  };
+  function audienceHow(id) {
+    var steps = HOW[id] || HOW.new;
+    return '<ol class="cep-steps3">' + steps.map(function (st, i) {
+      return '<li><span class="cep-steps3__n" aria-hidden="true">' + (i + 1) + '</span><span class="cep-steps3__t"><strong>' + esc(st[0]) + "</strong><span>" + esc(st[1]) + "</span></span></li>";
+    }).join("") + "</ol>";
+  }
   function audiencePage() {
-    if (CEP.hasAudience()) {
-      CEP.afterRender = function () { location.replace(location.href.split("#")[0] + "#/explore"); };
-      return R["/explore"]();
-    }
     var cur = S().view && S().view.audience;
     var picked = cur === "new" || cur === "existing";
-    var h = '<h1 class="sx-h2">Customer or Prospect</h1><p class="sx-sub">Choose one to continue.</p>';
+    var h = '<h1 class="sx-vh">Customer or Prospect</h1>';
+    h += '<p class="cep-gateway__lead">' + esc(FX.copy.hubLead) + "</p>";
+    h += '<p class="cep-expect" role="note"><i class="icon icon--info" aria-hidden="true"></i><span>' + esc(FX.copy.expect) + "</span></p>";
     h += '<div class="cep-tiles cep-tiles--audience" role="radiogroup" aria-label="Customer or Prospect">';
     h += AUDIENCE.map(function (o) {
       var on = cur === o.id;
       return '<button type="button" class="sx-opt cep-aud-card' + (on ? " is-on" : "") + '" role="radio" id="aud-' + o.id + '" aria-checked="' + on + '" data-act="audience" data-v="' + o.id + '">' +
         '<i class="icon icon--' + o.icon + '" aria-hidden="true"></i>' +
-        '<span class="sx-opt__n">' + esc(o.n) + "</span>" +
-        '<span class="sx-opt__s">' + esc(o.s) + "</span></button>";
+        '<span class="sx-opt__n">' + esc(o.n) + "</span></button>";
     }).join("");
     h += "</div>";
+    h += audienceHow(picked ? cur : "new");
     h += stepNav("../index.html", "Back", "#/explore", "Continue", { act: "toAudience", disabled: !picked });
-    return CEP.page('<div class="cep-explore">' + h + "</div>");
+    return CEP.page('<div class="cep-explore cep-gateway">' + h + "</div>");
   }
   R["/audience"] = audiencePage;
-  R["/"] = function () { return CEP.hasAudience() ? R["/explore"]() : audiencePage(); };
+  R["/"] = audiencePage;
   A.audience = function (el) {
     var v = el.getAttribute("data-v"); S().view = S().view || {}; S().view.audience = v;
     CEP.track("context_changed", { audience: v }); CEP.save(); CEP.render();
@@ -131,9 +149,9 @@
     var v = S().view && S().view.audience;
     if (v !== "new" && v !== "existing") return;
     S().view.audienceDone = true;
-    CEP.track("pricing_entry", { entry: "guided", audience: v });
+    CEP.track("pricing_entry", { entry: v === "existing" ? "B" : "guided", audience: v });
     CEP.save();
-    CEP.go("#/explore");
+    CEP.go(v === "existing" ? "#/account" : "#/explore");
   };
   A.entry = function (el) { CEP.track("pricing_entry", { entry: el.getAttribute("data-entry") }); location.hash = el.getAttribute("href"); };
 
@@ -142,9 +160,8 @@
   R["/start"] = function () {
     var s = S();
     if (!hasProgress()) {
-      var dest = CEP.hasAudience() ? "#/explore" : "#/audience";
-      CEP.afterRender = function () { location.replace(location.href.split("#")[0] + dest); };
-      return dest === "#/explore" ? R["/explore"]() : R["/audience"]();
+      CEP.afterRender = function () { location.replace(location.href.split("#")[0] + "#/audience"); };
+      return R["/audience"]();
     }
     var est = CEP.est(), ed = s.pub.ed ? CEP.viewEd(s.pub.ed) : null;
     var h = '<div class="cep-resume"><h1 class="sx-h2">Pick up where you left off</h1><p class="sx-sub">We saved your answers on this device.</p><ul class="cep-kv">' +
@@ -192,7 +209,7 @@
     } else h += '<div class="cep-tiles">' + FX.goals.map(gcard).join("") + "</div>";
     h += "</fieldset>";
     var n = c.goals.length;
-    h += stepNav("../index.html", "Back", "#/recommend", "See options", { act: "toOptions", disabled: !n });
+    h += stepNav("#/audience", "Back", "#/recommend", "See options", { act: "toOptions", disabled: !n });
     return CEP.page('<div class="cep-explore">' + h + "</div>", { crumbs: CEP.crumbs(STEPS, 0) });
   };
   function q(label, key, opts, cur, cls) {

@@ -439,6 +439,12 @@
   CEP.render = function () {
     CEP.resetTips();
     var path = CEP.route();
+    if ((path === "/audience" || path === "/") && path !== lastPath) {
+      CEP.S.view = CEP.S.view || {};
+      CEP.S.view.audience = null;
+      CEP.S.view.audienceDone = false;
+      CEP.save();
+    }
     var fn = CEP.routes[path] || CEP.routes["/404"];
     var app = document.getElementById("app");
     var active = document.activeElement, aid = active && active.id, sel = null;
@@ -552,9 +558,12 @@
 
   CEP.boot = function () {
     var h = location.hash;
-    var dest = CEP.hasAudience() ? "#/explore" : "#/audience";
-    if (!h || h === "#" || h === "#/" || (h === "#/audience" && CEP.hasAudience())) {
-      history.replaceState(null, "", (location.pathname || "") + (location.search || "") + dest);
+    if (!h || h === "#" || h === "#/") {
+      CEP.S.view = CEP.S.view || {};
+      CEP.S.view.audience = null;
+      CEP.S.view.audienceDone = false;
+      CEP.save();
+      history.replaceState(null, "", (location.pathname || "") + (location.search || "") + "#/audience");
     }
     CEP.render();
   };
