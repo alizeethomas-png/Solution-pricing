@@ -1191,7 +1191,7 @@ function rEstimate(){
     +btnBack("render(4)","Back to Purchase options")
     +footPrimary(shareCtaHtml(anyOn),false,true)
     +"</div>"
-    +"<div class='legal'>Powered by Agentforce &middot; research-informed indicative pricing<br>Indicative estimate at list pricing. Actual cost will vary based on negotiated discounts. Validate with your Salesforce Account Executive before budgeting.</div>";
+    +"<div class='legal'>Powered by Agentforce &middot; indicative pricing<br>Indicative estimate at list pricing. Actual cost will vary based on negotiated discounts. Validate with your Salesforce Account Executive before budgeting.</div>";
   return h;
 }
 

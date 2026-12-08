@@ -274,7 +274,7 @@
   };
   A.goal = function (el) {
     var id = el.getAttribute("data-id"), g = S().ctx.goals, i = g.indexOf(id);
-    if (i >= 0) g.splice(i, 1); else if (g.length < 4) g.push(id); else { CEP.toast("Up to 4 goals in this prototype"); return; }
+    if (i >= 0) g.splice(i, 1); else if (g.length < 4) g.push(id); else { CEP.toast("Up to 4 goals"); return; }
     if (E.goal(id).needsUsage && i < 0 && !S().pub.actions) S().pub.actions = FX.usage.defaultActions;
     S().pub.edPicked = false;
     CEP.track("context_changed", { field: "goals", value: g.slice() }); CEP.save(); CEP.render();
@@ -359,9 +359,9 @@
     var h = '<div class="cep-top__intro"><p class="cep-eyebrow">Your recommended option</p><h1 class="sx-h2">' + esc(suiteTitle) + '</h1><p class="sx-sub">Based on your answers. ' + (ent ? "For companies your size, a Salesforce specialist prepares your pricing." : "Compare Core, Advanced and Max below. Prices are illustrative list prices.") + "</p></div>";
     var explorerInd = window.CEP_SUITES && window.CEP_SUITES.explorerId ? window.CEP_SUITES.explorerId(c.industry) : c.industry;
     if (explorerInd && window.CEP_SUITES && window.CEP_SUITES.meta.notes[explorerInd]) h += CEP.note("", esc(window.CEP_SUITES.meta.notes[explorerInd]));
-    if (rg && !rg.priced) h += CEP.note("w", "<strong>Prices for " + esc(rg.name) + " aren’t in this prototype.</strong> We show options and coverage, but not converted prices." + (rg.ineligible ? " Starter Suite isn’t offered in this region (synthetic rule)." : ""));
+    if (rg && !rg.priced) h += CEP.note("w", "<strong>Prices for " + esc(rg.name) + " aren’t available here.</strong> We show options and coverage, but not converted prices." + (rg.ineligible ? " Starter Suite isn’t offered in this region." : ""));
     if (!available.length) {
-      h += CEP.note("w", "<strong>This suite isn’t offered for " + esc(CEP.cloudLabel(c.cloud)) + ".</strong> " + (ind && ind.id === "ps" ? "Public Sector is sold as Service in this prototype. Switch to Service to see Core, Advanced and Max." : "Try another Sales / Service / Sales &amp; Service choice."));
+      h += CEP.note("w", "<strong>This suite isn’t offered for " + esc(CEP.cloudLabel(c.cloud)) + ".</strong> " + (ind && ind.id === "ps" ? "Public Sector is sold as Service. Switch to Service to see Core, Advanced and Max." : "Try another Sales / Service / Sales &amp; Service choice."));
     }
     if (available.length && available.every(function (x) { return x.reach === 0; })) h += CEP.note("w", "None of these options covers your goals on its own. <a href=\"#/explore\">Change your goals</a> or talk to Sales on the last step.");
     function specialistWarn() {
@@ -568,7 +568,7 @@
       "<span><span class=\"cep-dash\" aria-hidden=\"true\">—</span><span>Not included</span></span>" +
       "<span><span class=\"cep-cmp-info\">Limit or plan</span><span>when it differs</span></span>" +
       "</p>";
-    h += '<p class="sx-fine">' + (ent ? "Enterprise pricing is tailored by Sales. Public list prices are on the packaged editions page." : "Source: Portfolio 2.0 Product Explorer industry BOMs. Illustrative list prices for research; not a quote. Excludes taxes.") + "</p>";
+    h += '<p class="sx-fine">' + (ent ? "Enterprise pricing is tailored by Sales. Public list prices are on the packaged editions page." : "Source: Portfolio 2.0 Product Explorer industry BOMs. Illustrative list prices; not a quote. Excludes taxes.") + "</p>";
     h += stepNav("#/explore", "Back", null, null);
     CEP.track("recommendation_viewed", { rec: rec ? rec.id : null, cloud: c.cloud, industry: c.industry });
     return CEP.page(h, { rail: true, top: top, crumbs: CEP.crumbs(STEPS, 1) });
@@ -629,7 +629,8 @@
   function stepper(id, val, unit, opts) {
     opts = opts || {};
     var lab = opts.aria || unit;
-    return '<div class="sx-stepper' + (opts.hideUnit ? " cep-stepper" : "") + '"><button type="button" aria-label="Decrease ' + esc(lab) + '" data-act="step" data-k="' + id + '" data-d="-1"' + (val <= 1 ? ' aria-disabled="true"' : "") + '">−</button><input id="' + id + '" type="number" min="1" inputmode="numeric" value="' + val + '" data-in="' + id + '" aria-label="Number of ' + esc(lab) + '" /><button type="button" aria-label="Increase ' + esc(lab) + '" data-act="step" data-k="' + id + '" data-d="1">+</button>' + (opts.hideUnit ? "" : '<span class="cep-unit">' + esc(unit) + "</span>") + "</div>";
+    var min = opts.min != null ? opts.min : 1;
+    return '<div class="sx-stepper' + (opts.hideUnit ? " cep-stepper" : "") + '"><button type="button" aria-label="Decrease ' + esc(lab) + '" data-act="step" data-k="' + id + '" data-d="-1"' + (val <= min ? ' aria-disabled="true"' : "") + '">−</button><input id="' + id + '" type="number" min="' + min + '" inputmode="numeric" value="' + val + '" data-in="' + id + '" aria-label="Number of ' + esc(lab) + '" /><button type="button" aria-label="Increase ' + esc(lab) + '" data-act="step" data-k="' + id + '" data-d="1">+</button>' + (opts.hideUnit ? "" : '<span class="cep-unit">' + esc(unit) + "</span>") + "</div>";
   }
   CEP.stepper = stepper;
   A.step = function (el) {
@@ -652,7 +653,7 @@
   ];
   function edCard(id) {
     var e = E.ed(id), rg = E.region(S().ctx.region);
-    return '<article class="cep-edc"><h3 class="sx-h4">' + esc(e.name) + '</h3><p class="cep-edc__p">' + (rg.priced ? "<strong>" + CEP.pu(e.price, "user (seat)/mo") + "</strong><small>" + (e.billing.indexOf("monthly") >= 0 ? "Billed monthly or annually" : "Annual contract") + "</small>" : "<strong>Priced by Sales</strong><small>Not available for your region in this prototype</small>") + '</p><p class="sx-mod__d">' + esc(e.blurb) + '</p><ul class="cep-edc__l">' + e.includes.slice(0, 3).map(function (t) { return "<li>" + CEP.ic.check + "<span>" + esc(t) + "</span></li>"; }).join("") + "</ul>" +
+    return '<article class="cep-edc"><h3 class="sx-h4">' + esc(e.name) + '</h3><p class="cep-edc__p">' + (rg.priced ? "<strong>" + CEP.pu(e.price, "user (seat)/mo") + "</strong><small>" + (e.billing.indexOf("monthly") >= 0 ? "Billed monthly or annually" : "Annual contract") + "</small>" : "<strong>Priced by Sales</strong><small>Not available for your region</small>") + '</p><p class="sx-mod__d">' + esc(e.blurb) + '</p><ul class="cep-edc__l">' + e.includes.slice(0, 3).map(function (t) { return "<li>" + CEP.ic.check + "<span>" + esc(t) + "</span></li>"; }).join("") + "</ul>" +
       '<button class="sf-cta sf-cta--primary sf-cta--medium" data-act="chooseEd" data-id="' + id + '" data-origin="editions">Estimate this edition</button></article>';
   }
   R["/editions"] = function () {
@@ -688,8 +689,8 @@
     h += '<div class="sx-row cep-ctl"><div><label class="sx-lbl" for="seats">Users (seats)</label>' + stepper("seats", seats, "users (seats)") + "</div>" +
       '<div><span class="sx-lbl" id="bill-l">How you’re billed</span><div class="sx-seg" role="group" aria-labelledby="bill-l"><button aria-pressed="' + (s.pub.billing === "annual") + '" data-act="billing" data-v="annual">Annual</button><button aria-pressed="' + (s.pub.billing === "monthly") + '" data-act="billing" data-v="monthly"' + (monthlyOk ? "" : ' aria-disabled="true"') + ">Monthly</button></div></div>" +
       '<div><label class="sx-lbl" for="cur">Currency</label><select id="cur" data-in="cur">' + FX.currencies.map(function (c) { return "<option" + (c === cur ? " selected" : "") + ">" + c + "</option>"; }).join("") + "</select></div>" + (cur === "USD" && rg.priced ? "<div>" + CEP.periodToggle("pt-prod") + "</div>" : "") + "</div>";
-    if (cur !== "USD") h += CEP.note("w", "<strong>" + esc(cur) + " prices aren’t available in this prototype.</strong> We don’t convert USD list prices, because local prices differ. Switch back to USD or <a href=\"#/handoff\">ask Sales for a local quote</a>.");
-    if (!rg.priced) h += CEP.note("w", "Your region is set to " + esc(rg.name) + ". Prices shown are not available for that region in this prototype. <a href=\"#/explore\">Change region</a>.");
+    if (cur !== "USD") h += CEP.note("w", "<strong>" + esc(cur) + " prices aren’t available here.</strong> We don’t convert USD list prices, because local prices differ. Switch back to USD or <a href=\"#/handoff\">ask Sales for a local quote</a>.");
+    if (!rg.priced) h += CEP.note("w", "Your region is set to " + esc(rg.name) + ". Prices shown are not available for that region. <a href=\"#/explore\">Change region</a>.");
     if (s.pub.billing === "monthly") h += CEP.note("", "Monthly billing is only offered on Starter Suite. Other editions show annual pricing.");
     if (CEP.isEnt()) h += CEP.note("", "<strong>These are public list prices.</strong> For 1,000+ employees, pricing is tailored and may differ. <a href=\"#/handoff\">Talk to Sales</a> for your pricing.");
     h += '<div class="sx-tblw sx-mt"><table class="sx-tbl"><caption class="sx-vh">Edition comparison</caption><thead><tr><th scope="col">Edition</th>' + f.eds.map(function (id) { return '<th scope="col">' + esc(E.ed(id).name) + "</th>"; }).join("") + "</tr></thead><tbody>";
@@ -708,7 +709,7 @@
     h += "</tbody></table></div>";
     var seatOver = f.eds.indexOf("st") >= 0 && seats > 10;
     if (seatOver) h += CEP.note("w", "Starter Suite is for teams of up to 10 users. For " + seats + " users, compare Pro Suite or Sales Cloud.");
-    h += '<p class="sx-fine">Totals exclude taxes, usage and implementation. Source: ' + esc(FX.meta.priceSource) + ". Illustrative for research.</p>";
+    h += '<p class="sx-fine">Totals exclude taxes, usage and implementation. Source: ' + esc(FX.meta.priceSource) + ". Illustrative list prices.</p>";
     h += stepNav("#/editions", "Back to editions", null, null);
     return CEP.page(h, {});
   };
@@ -872,7 +873,7 @@
     var est = CEP.est(), e = s.pub.ed ? CEP.viewEd(s.pub.ed) : null, tr = e ? FX.trials[e.id] : null;
     var h = '<h1 class="sx-h2">Choose your next step</h1>';
     if (e) h += '<div class="cep-sumstrip"><span><strong>' + esc(e.name) + "</strong> · " + E.num(CEP.sel().seats) + " users (seats)</span><span>" + (ent ? "Tailored pricing with Sales" : est && est.priceable ? "<strong>" + CEP.pt(est.knownAnnual) + "</strong> " + (est.partial ? "known subtotal" : "estimated") + " · illustrative list price" : "Not priced for your region") + "</span></div>";
-    if (s.me.signedIn) h += '<p class="sx-fine">Signed in as ' + esc(s.me.email) + ' (simulated) · <button class="sx-link" data-act="meOut">Sign out</button></p>';
+    if (s.me.signedIn) h += '<p class="sx-fine">Signed in as ' + esc(s.me.email) + ' · <button class="sx-link" data-act="meOut">Sign out</button></p>';
     var trialCard = '<article class="cep-nextc' + (ent ? "" : " is-primary") + '"><h2 class="sx-h4">Start a free trial</h2><p class="sx-mod__d">' + (tr ? esc(tr.name) + ": " + esc(tr.duration) + ", " + esc(tr.card.toLowerCase()) + ". Pick a use case for your industry and we’ll guide your first steps." : "30-day trial on salesforce.com.") + '</p><p class="sx-fine">Sign in or create an account to start.</p><button class="sf-cta sf-cta--' + (ent ? "secondary" : "primary") + ' sf-cta--medium" data-act="gate" data-g="trial">Start free trial</button></article>';
     var salesCard = '<article class="cep-nextc' + (ent ? " is-primary" : "") + '"><h2 class="sx-h4">Talk to Sales</h2><p class="sx-mod__d">' + (ent ? "A specialist prepares tailored pricing, including volume and commitment options." : "Get help from a specialist. You see exactly what’s shared first.") + '</p><a class="sf-cta sf-cta--' + (ent ? "primary sf-cta--hero" : "secondary sf-cta--hero") + '" href="#/handoff" data-act="next" data-v="sales" data-allow-disabled>Talk to Sales</a></article>';
     var saveCard = ent ? "" : '<article class="cep-nextc"><h2 class="sx-h4">Save and compare</h2><p class="sx-mod__d">Keep this estimate, compare versions side by side, or download a summary.</p><p class="sx-fine">Sign in or create an account first.</p><div class="sx-btnrow"><button class="sf-cta sf-cta--secondary sf-cta--medium" data-act="gate" data-g="save">Save this estimate</button><button class="sx-link" data-act="gate" data-g="compare">Compare saved' + (s.pub.saved.length ? " (" + s.pub.saved.length + ")" : "") + '</button><button class="sx-link" data-act="gate" data-g="download">Download summary</button></div></article>';
@@ -965,7 +966,7 @@
   A.next = function (el) { S().pub.next = el.getAttribute("data-v"); CEP.track("next_step_selected", { next: S().pub.next }); CEP.save(); location.hash = el.getAttribute("href"); };
   A.buyOnline = function () {
     CEP.track("next_step_selected", { next: "buy" });
-    CEP.modal("Online checkout isn’t part of this prototype", "<p>In production, " + esc(CEP.viewEd(S().pub.ed).name) + " could be bought online. This research prototype doesn’t collect payment or create orders.</p><p class=\"sx-sub\">Your estimate is saved. You can start a trial or talk to Sales instead.</p><div class=\"sx-btnrow\"><a class=\"sf-cta sf-cta--primary sf-cta--medium\" href=\"#/try\" data-act=\"closeGo\">Start a trial</a><button class=\"sf-cta sf-cta--secondary sf-cta--medium\" data-act=\"closeModal\">Back to estimate</button></div>");
+    CEP.modal("Online checkout isn’t available here", "<p>" + esc(CEP.viewEd(S().pub.ed).name) + " can be bought with a Salesforce account team. This page doesn’t collect payment or create orders.</p><p class=\"sx-sub\">Your estimate is saved. You can start a trial or talk to Sales instead.</p><div class=\"sx-btnrow\"><a class=\"sf-cta sf-cta--primary sf-cta--medium\" href=\"#/try\" data-act=\"closeGo\">Start a trial</a><button class=\"sf-cta sf-cta--secondary sf-cta--medium\" data-act=\"closeModal\">Back to estimate</button></div>");
   };
   A.closeGo = function (el) { CEP.closeModal(); location.hash = el.getAttribute("href"); };
 
@@ -974,7 +975,7 @@
     var s = S(); if (s.pub.saved.length >= 3) { CEP.toast("You can keep 3 versions. Delete one on the compare page."); return; }
     var name = "Version " + String.fromCharCode(65 + s.pub.saved.length);
     s.pub.saved.push({ name: name, at: new Date().toISOString(), sel: JSON.parse(JSON.stringify(CEP.sel())) });
-    CEP.track("saved_mock", { name: name }); CEP.save(); CEP.toast(name + " saved to your account (simulated)"); CEP.render();
+    CEP.track("saved_mock", { name: name }); CEP.save(); CEP.toast(name + " saved to your account"); CEP.render();
   };
   R["/compare"] = function () {
     var s = S();
@@ -1007,7 +1008,7 @@
     add("Software " + CEP.sfx(), ests.map(function (e) { return e.priceable ? CEP.pt(e.softwareAnnual) : "—"; }), { money: true });
     add("Usage " + CEP.sfx(), ests.map(function (e) { return !e.credits ? "—" : (e.priceable ? (e.credits.packs ? CEP.pt(e.consumptionAnnual) : "Covered by included credits") : "—"); }), { money: true });
     add("Known total " + CEP.sfx(), ests.map(function (e) { return (e.priceable ? "<strong>" + CEP.pt(e.knownAnnual) + "</strong>" : "—") + (e.partial ? " <small>" + esc(CEP.partialWhy(e)) + "</small>" : ""); }), { total: true });
-    add("Services (one-time, not in total)", ests.map(function (e) { return e.services.show ? E.money(e.services.band.low) + "–" + E.money(e.services.band.high) + " <small>" + esc(e.services.band.label) + " · synthetic</small>" : "Pending approval"; }));
+    add("Services (one-time, not in total)", ests.map(function (e) { return e.services.show ? E.money(e.services.band.low) + "–" + E.money(e.services.band.high) + " <small>" + esc(e.services.band.label) + "</small>" : "Pending approval"; }));
     add("Not priced", ests.map(function (e) { return e.unknown.length ? e.unknown.map(esc).join(", ") : "—"; }));
 
     var diffOnly = !!s.pub.diffOnly;
@@ -1020,7 +1021,7 @@
     });
     h += '<tr><th scope="row"></th>' + vs.map(function (v, i) { return '<td><div class="sx-btnrow"><button class="sf-cta sf-cta--secondary sf-cta--medium" data-act="restore" data-i="' + i + '">Restore</button><button class="sx-link" data-act="delSaved" data-i="' + i + '">Delete</button></div></td>'; }).join("") + "</tr>";
     h += "</tbody></table></div>";
-    h += '<p class="sx-fine">Highlighted rows differ between versions. Source: ' + esc(FX.meta.priceSource) + ". Illustrative list prices; services ranges are synthetic and never added to totals.</p>";
+    h += '<p class="sx-fine">Highlighted rows differ between versions. Source: ' + esc(FX.meta.priceSource) + ". Illustrative list prices; services ranges are never added to totals.</p>";
     CEP.track("option_compared", { saved: vs.length });
     return CEP.page(h + stepNav("#/next", "Back", null, null), { rail: true });
   };
@@ -1036,7 +1037,7 @@
 
   CEP.summaryText = function () {
     var s = S(), est = CEP.est(), L = [];
-    L.push("SALESFORCE PRICING ESTIMATE — ILLUSTRATIVE RESEARCH PROTOTYPE. NOT A QUOTE.");
+    L.push("SALESFORCE PRICING ESTIMATE — ILLUSTRATIVE LIST PRICES. NOT A QUOTE.");
     L.push("Generated " + new Date().toISOString().slice(0, 10) + " · session " + s.session);
     L.push("");
     L.push("Industry: " + (labelOf("industry") || "not given") + " · Cloud: " + CEP.cloudLabel(s.ctx.cloud));
@@ -1047,7 +1048,7 @@
     est.lines.forEach(function (l) { L.push(" - " + l.label + ": " + (l.included ? "Included" : l.incompatible ? "Excluded (not compatible)" : l.amount === null ? "Not priced" : (l.status === "from" ? "from " : "") + E.money(l.amount) + "/yr") + (l.note ? " (" + l.note + ")" : "")); });
     L.push((est.partial ? "Known subtotal (partial): " : "Estimated total: ") + (est.priceable ? E.money(est.monthly) + "/mo monthly equivalent · " + E.money(est.knownAnnual) + "/yr" : "not priced"));
     L.push("Included: " + est.included.join(", "));
-    L.push("Services (one-time, not in total): " + (est.services.show ? E.money(est.services.band.low) + "–" + E.money(est.services.band.high) + " SYNTHETIC indicative range" : "pending approval"));
+    L.push("Services (one-time, not in total): " + (est.services.show ? E.money(est.services.band.low) + "–" + E.money(est.services.band.high) + " indicative range" : "pending approval"));
     L.push("Not included: " + est.services.excluded.join(", "));
     L.push(""); L.push("Assumptions:"); est.assumptions.forEach(function (a) { L.push(" - " + a); });
     return L.join("\n");
@@ -1083,7 +1084,7 @@
           return '<li class="' + (done ? "is-done" : "") + '"><label class="sx-chk"><input type="checkbox" data-in="task" data-i="' + i + '"' + (done ? " checked" : "") + " /> " + esc(x) + "</label></li>";
         }).join("") + "</ol>";
         if (t.state === "done") h += '<div class="sx-ok"><strong>Nice work.</strong> You’ve seen the first result for “' + esc(uc.outcome.toLowerCase()) + "”. Your trial keeps running for the rest of its 30 days.</div>";
-        h += '<p class="sx-fine">Use-case starters are a prototype concept: the trial is real, the guided steps run on this page.</p></div>';
+        h += '<p class="sx-fine">The trial is real; the guided steps run on this page.</p></div>';
       }
       h += '<p class="sx-fine"><button class="sx-link" data-act="trialEnd">Pick a different use case</button></p>' + stepNav("#/next", "Back to next steps", null, null);
       return CEP.page(h, { rail: true, crumbs: CEP.crumbs(STEPS, 3) });
@@ -1092,7 +1093,7 @@
     h += '<p class="sx-sub">Start a real 30-day trial of ' + esc(tr.product) + " on salesforce.com. Pick a use case for your industry and we’ll guide your first steps.</p>";
     var blocked = null;
     if (f.trialUnavailable) blocked = "The " + esc(tr.product) + " trial isn’t available right now. A specialist can set up a guided trial for you. Your estimate is kept.";
-    if (f.trialExpired) blocked = "You’ve already used a " + esc(tr.product) + " trial with this email (simulated). A specialist can extend it or set up a new one. Your estimate is kept.";
+    if (f.trialExpired) blocked = "You’ve already used a " + esc(tr.product) + " trial with this email. A specialist can extend it or set up a new one. Your estimate is kept.";
     if (blocked) h += CEP.note("w", "<strong>Trial unavailable.</strong> " + blocked + ' <div><a class="sf-cta sf-cta--primary sf-cta--medium" href="#/handoff" data-act="next" data-v="sales" data-allow-disabled>Talk to Sales</a></div>');
 
     // trial details (R13)
@@ -1115,7 +1116,7 @@
         '<button class="sf-cta sf-cta--' + (best ? "primary" : "secondary") + ' sf-cta--medium" data-act="startTrial" data-uc="' + u.id + '"' + (blocked ? ' aria-disabled="true"' : "") + ">Start this trial</button></article>";
     }).join("") + "</div>";
     h += '<div class="cep-custom"><div><h3 class="sx-h4" style="margin:0">Have your own use case?</h3><p class="sx-mod__d">A specialist can set up a trial around your process and data needs.</p></div><a class="sf-cta sf-cta--secondary sf-cta--medium" href="#/handoff" data-act="next" data-v="sales" data-allow-disabled>Talk to Sales</a></div>';
-    h += '<p class="sx-fine">Trials are real salesforce.com trials. Use-case starters are a prototype concept for research.</p>';
+    h += '<p class="sx-fine">Trials are real salesforce.com trials. Use-case starters guide your first steps on this page.</p>';
     h += stepNav("#/next", "Back to next steps", null, null);
     return CEP.page(h, { rail: true, crumbs: CEP.crumbs(STEPS, 3) });
   };
@@ -1143,9 +1144,9 @@
   R["/handoff"] = function () {
     var s = S(), hd = s.hand, est = CEP.est();
     var back = s.pub.lastRoute || "#/estimate";
-    var h = '<h1 class="sx-h2">Talk to Sales</h1><p class="sx-sub">Here is exactly what we would share with a Salesforce specialist. Untick anything you don’t want to share. Nothing is sent in this prototype.</p>';
+    var h = '<h1 class="sx-h2">Talk to Sales</h1><p class="sx-sub">Here is exactly what we would share with a Salesforce specialist. Untick anything you don’t want to share.</p>';
     if (hd.sent) {
-      h += '<div class="sx-ok" role="status"><strong>Request ready (simulated).</strong> In production a specialist would contact ' + esc(hd.email) + ". Nothing was transmitted from this prototype.</div>";
+      h += '<div class="sx-ok" role="status"><strong>Request ready.</strong> A specialist will contact ' + esc(hd.email) + ".</div>";
       h += '<div class="sx-btnrow sx-mt"><a class="sf-cta sf-cta--primary sf-cta--medium" href="' + back + '">Return to where I was</a><button class="sf-cta sf-cta--secondary sf-cta--medium" data-act="handReset">Edit request</button></div>';
       return CEP.page(h, { rail: true });
     }
@@ -1161,8 +1162,8 @@
       return '<li><label class="sx-chk"><input type="checkbox" data-in="handInc" data-k="' + g[0] + '"' + (hd.include[g[0]] ? " checked" : "") + " /> <strong>" + esc(g[1]) + '</strong></label><span class="sx-mod__d">' + esc(g[2]) + "</span></li>";
     }).join("") + '<li><span class="sx-mod__d">Also shared: the next step you chose (' + esc(s.pub.next || "talk to sales") + ") and your contact details below.</span></li></ul></div>";
     h += '<div class="sx-form"><div class="sx-grid2">' + field("hname", "Full name", hd.name, "text", hd.err && !hd.name, true) + field("hemail", "Work email", hd.email, "email", hd.err && !/.+@.+\..+/.test(hd.email), true) + "</div><div class=\"sx-grid2\">" + field("hcompany", "Company", hd.company, "text", false, false) + field("hphone", "Phone", hd.phone, "tel", hd.err && !(hd.phone && /\d/.test(hd.phone)), true) + "</div>" +
-      '<label class="sx-chk"><input type="checkbox" id="hconsent" data-in="handConsent"' + (hd.consent ? " checked" : "") + " /> I agree to share the items above with Salesforce so a specialist can contact me (simulated consent).</label>" + (hd.err && !hd.consent ? '<p class="sx-err">Tick the consent box to continue, or choose “Don’t share”.</p>' : "") + "</div>";
-    h += '<div class="sx-foot"><a class="sf-cta-back" href="' + back + '">Back</a><span class="sx-foot__n"></span><div class="sx-btnrow"><button class="sf-cta sf-cta--secondary sf-cta--medium" data-act="handDecline">Don’t share</button><button class="sf-cta sf-cta--secondary sf-cta--medium" data-act="copySummary">Copy summary</button><button class="sf-cta sf-cta--primary sf-cta--medium" data-act="handSend">Review and send (simulated)</button></div></div>';
+      '<label class="sx-chk"><input type="checkbox" id="hconsent" data-in="handConsent"' + (hd.consent ? " checked" : "") + " /> I agree to share the items above with Salesforce so a specialist can contact me.</label>" + (hd.err && !hd.consent ? '<p class="sx-err">Tick the consent box to continue, or choose “Don’t share”.</p>' : "") + "</div>";
+    h += '<div class="sx-foot"><a class="sf-cta-back" href="' + back + '">Back</a><span class="sx-foot__n"></span><div class="sx-btnrow"><button class="sf-cta sf-cta--secondary sf-cta--medium" data-act="handDecline">Don’t share</button><button class="sf-cta sf-cta--secondary sf-cta--medium" data-act="copySummary">Copy summary</button><button class="sf-cta sf-cta--primary sf-cta--medium" data-act="handSend">Review and send</button></div></div>';
     return CEP.page(h, { rail: true });
   };
   function labelOf(k) {

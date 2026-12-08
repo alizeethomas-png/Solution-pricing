@@ -22,7 +22,7 @@
       today: "2026-11-02",
       currency: "USD",
       priceSource: "Portfolio 2.0 Product Explorer edition BOMs (Core / Advanced / Max); Starter, Pro and add-on list prices from salesforce.com public pages, read 2026-10-28",
-      label: "Illustrative research prototype. Not approved pricing. Nothing is purchased, quoted or provisioned."
+      label: "Illustrative list prices. Nothing is purchased, quoted or provisioned."
     },
 
     links: {
@@ -358,28 +358,28 @@
 
     /* ── SYNTHETIC existing-customer account (FX-D/E/F) ─────────── */
     account: {
-      id: "ACCT-SYN-1042", name: "Northwind Fabrication", contract: "CTR-SYN-0042",
+      id: "ACCT-1042", name: "Northwind Fabrication", contract: "CTR-0042",
       termStart: "2026-02-01", termEnd: "2027-01-31", currency: "USD", billing: "Annual, invoiced",
       commit: false,
       users: {
-        buyer: { name: "Jordan Lee", title: "Sales Ops Director", role: "buyer", roleLabel: "Authorized buyer" },
+        buyer: { name: "John Doe", title: "Sales Ops Director", role: "buyer", roleLabel: "Authorized buyer" },
         admin: { name: "Sam Patel", title: "Salesforce Admin", role: "admin", roleLabel: "System admin (not a purchaser)" }
       },
       licenses: [
-        { id: "sales_adv", name: "Sales Cloud Advanced", qty: 40, used: 38, listRate: 395, rate: 375, rateNote: "Negotiated contract rate (synthetic), about 5% below list", eligible: true, selfServeMax: 25 },
-        { id: "svc_core", name: "Service Cloud Core", qty: 15, used: 15, listRate: 195, rate: 185, rateNote: "Negotiated contract rate (synthetic), about 5% below list", eligible: false,
-          reason: "An amendment for this product is already open (synthetic). Changes go through your account team so the two don't conflict." },
+        { id: "sales_adv", name: "Sales Cloud Advanced", qty: 40, used: 38, listRate: 395, rate: 375, rateNote: "Negotiated contract rate, about 5% below list", eligible: true, selfServeMax: 25 },
+        { id: "svc_core", name: "Service Cloud Core", qty: 15, used: 15, listRate: 195, rate: 185, rateNote: "Negotiated contract rate, about 5% below list", eligible: false,
+          reason: "An amendment for this product is already open. Changes go through your account team so the two don't conflict." },
         { id: "slack", name: "Slack Business+", qty: 55, used: 51, rate: null, included: true, eligible: false,
           reason: "Included with your Sales and Service editions. Add seats to those products to get more Slack seats." }
       ],
       credits: {
         wallet: true, type: "Flex Credits", typeNote: "Usable across Agentforce and Data 360",
         included: 1000000, includedNote: "Included with Sales Cloud Advanced (1M per org per year). Included credits are counted once per org, so Service Cloud Core's 500K isn't added on top.",
-        purchased: 500000, purchasedNote: "Pre-purchased 2026-03-14 (synthetic)",
+        purchased: 500000, purchasedNote: "Pre-purchased 2026-03-14",
         used: 1320000, usedThrough: "2026-10-31",
         burn: [{ m: "Aug", v: 150000 }, { m: "Sep", v: 160000 }, { m: "Oct", v: 170000 }],
         buyingModel: "prepurchase",
-        packCredits: 100000, packPrice: 500, listPackPrice: 500, packPriceNote: "Your contract price (synthetic; same as the public list price of $500 per 100K)",
+        packCredits: 100000, packPrice: 500, listPackPrice: 500, packPriceNote: "Your contract price (same as the public list price of $500 per 100K)",
         selfServeMax: 2000000, expiry: "2027-01-31",
         models: { prepurchase: true, payg: "Pay as you go isn't enabled on this contract.", precommit: "Moving to Pre-commit needs a contract amendment with your account team." }
       }
@@ -387,7 +387,7 @@
 
     /* ── SYNTHETIC seller-only Commit policy and scenarios (FX-H) ── */
     commit: {
-      account: "Globex Holdings (synthetic)",
+      account: "Globex Holdings",
       policy: { version: "SYN-COMMIT-0.3", effective: "2026-10-01", minAnnual: 1000000, termMin: 1, termMax: 5, unallocatedMax: 0.25 },
       categories: [
         { id: "crm", name: "CRM seats (Sales, Service)", cap: 1.0, eligible: true },
@@ -444,7 +444,7 @@
     C.usedThrough = iso(y, m, 0);              // last day of the previous month
     C.burn = [3, 2, 1].map(function (k, i) { var d = new Date(Date.UTC(y, m - k, 1)); return { m: MON[d.getUTCMonth()], v: [150000, 160000, 170000][i] }; });
     var pd = new Date(Date.UTC(y, m - 9, 1) + 41 * 86400000);
-    C.purchasedNote = "Pre-purchased " + pd.toISOString().slice(0, 10) + " (synthetic)";
+    C.purchasedNote = "Pre-purchased " + pd.toISOString().slice(0, 10);
     return FX;
   };
   var now = new Date();

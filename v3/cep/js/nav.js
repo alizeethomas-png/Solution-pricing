@@ -233,3 +233,29 @@
   });
 })();
 
+(function () {
+  "use strict";
+  function applyLoginNav() {
+    if (window.CEP && CEP.syncNavAuth) { CEP.syncNavAuth(); return; }
+    var a = document.querySelector(".sf-nav__login");
+    if (!a) return;
+    var on = false;
+    try {
+      var raw = sessionStorage.getItem("cep.proto.v8");
+      if (raw) {
+        var s = JSON.parse(raw);
+        on = !!(s && ((s.acct && s.acct.signedIn) || (s.me && s.me.signedIn)));
+      }
+    } catch (e) { /* ignore */ }
+    a.classList.toggle("is-in", on);
+    var lab = a.querySelector(".sf-nav__login-label");
+    if (lab) {
+      if (on) lab.setAttribute("hidden", "hidden");
+      else lab.removeAttribute("hidden");
+    }
+    a.setAttribute("aria-label", on ? "Account" : (a.getAttribute("data-login-label") || a.getAttribute("aria-label") || "Login"));
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", applyLoginNav);
+  else applyLoginNav();
+})();
+

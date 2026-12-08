@@ -15,7 +15,7 @@
 
   function panel() {
     var s = S(), f = s.rs.failures;
-    var h = '<div class="cep-rp__h"><h2 class="sx-h4" style="margin:0">Research controls</h2><button class="sx-x" data-act="rsClose" aria-label="Close research controls">✕</button></div>';
+    var h = '<div class="cep-rp__h"><h2 class="sx-h4" style="margin:0">Facilitator tools</h2><button class="sx-x" data-act="rsClose" aria-label="Close facilitator tools">✕</button></div>';
     h += '<p class="sx-fine">Session <code>' + esc(s.session) + "</code> · " + s.events.length + " events</p>";
     h += '<label class="sx-lbl" for="rs-p">Participant label</label><input id="rs-p" type="text" value="' + esc(s.participant) + '" data-in="rsP" placeholder="e.g. P07" />';
     h += '<button class="sf-cta sf-cta--primary sf-cta--medium cep-rp__btn" data-act="rsReset">New participant (reset + new session ID)</button>';
@@ -23,7 +23,7 @@
     h += '<h3 class="cep-rp__s">Sign-in persona (Expand)</h3><div class="sx-seg"><button aria-pressed="' + ((s.rs.signinRole || "buyer") === "buyer") + '" data-act="rsRole" data-v="buyer">Authorized buyer</button><button aria-pressed="' + (s.rs.signinRole === "admin") + '" data-act="rsRole" data-v="admin">Admin, not a purchaser</button></div>';
     h += '<h3 class="cep-rp__s">Load fixture</h3><div class="cep-rp__fx">' + FX.scenarios.map(function (x) { return '<button class="cep-rp__f" data-act="rsFx" data-id="' + x.id + '" title="' + esc(x.task) + '"><strong>' + x.id + "</strong> " + esc(x.name) + "</button>"; }).join("") + "</div>";
     h += '<h3 class="cep-rp__s">Inject states</h3>' + FAILS.map(function (g) { return "<fieldset><legend>" + esc(g[0]) + "</legend>" + g[1].map(function (x) { return '<label class="sx-chk"><input type="checkbox" data-in="rsFail" data-k="' + x[0] + '"' + (f[x[0]] ? " checked" : "") + " /> " + esc(x[1]) + "</label>"; }).join("") + "</fieldset>"; }).join("");
-    h += '<label class="sx-chk"><input type="checkbox" data-in="rsSvc"' + (s.rs.showServices ? " checked" : "") + " /> Show synthetic services ranges (Q5)</label>";
+    h += '<label class="sx-chk"><input type="checkbox" data-in="rsSvc"' + (s.rs.showServices ? " checked" : "") + " /> Show services ranges (Q5)</label>";
     h += '<h3 class="cep-rp__s">Events</h3><ol class="cep-rp__log" reversed>' + s.events.slice(-12).reverse().map(function (e) { return "<li><code>" + esc(e.event) + "</code> <small>" + esc(e.route) + "</small></li>"; }).join("") + "</ol>";
     h += '<div class="sx-btnrow"><button class="sf-cta sf-cta--secondary sf-cta--medium" data-act="rsExport">Export events (JSON)</button></div>';
     return h;

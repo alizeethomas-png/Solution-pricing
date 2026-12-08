@@ -16,17 +16,17 @@
       var h = '<div class="cep-signin">' + CEP.ic.lock + '<h1 class="sx-h2">Seller workspace</h1>' +
         (cust ? CEP.note("e", "<strong>You don’t have access to this page.</strong> Salesforce Commit planning is only for Salesforce sellers and Deal Desk. Nothing from this workspace is shown to customers. <a href=\"#/account\">Back to your account</a>.") :
           '<p class="sx-sub">Salesforce Commit scenario planning for Salesforce sellers and Deal Desk. Not available to customers or on public pricing pages.</p>') +
-        (cust ? "" : '<button class="sf-cta sf-cta--primary sf-cta--medium" data-act="sellerIn">Sign in with Salesforce SSO (simulated)</button>') +
-        '<p class="sx-fine">Research prototype. Synthetic policy ' + esc(C.policy.version) + ". No real rate cards, discounts or contracts.</p></div>";
+        (cust ? "" : '<button class="sf-cta sf-cta--primary sf-cta--medium" data-act="sellerIn">Sign in with Salesforce SSO</button>') +
+        '<p class="sx-fine">Policy ' + esc(C.policy.version) + ". No real rate cards, discounts or contracts.</p></div>";
       return CEP.page(h, { narrow: true });
     }
     var f = s.rs.failures;
     var a = E.commitEval(s.seller.A, f), b = E.commitEval(s.seller.B, f);
-    var h2 = '<div class="cep-acctbar cep-acctbar--seller"><div><span class="sx-tagline">Seller workspace · internal</span><strong>' + esc(C.account) + '</strong><span class="sx-mod__d">Policy ' + (f.noPolicy ? "<b>not loaded</b>" : esc(C.policy.version) + " (effective " + E.fmtDate(C.policy.effective) + ")") + ' · synthetic</span></div><div class="sx-btnrow"><button class="sx-link" data-act="sellerOut">Sign out</button></div></div>';
+    var h2 = '<div class="cep-acctbar cep-acctbar--seller"><div><span class="sx-tagline">Seller workspace · internal</span><strong>' + esc(C.account) + '</strong><span class="sx-mod__d">Policy ' + (f.noPolicy ? "<b>not loaded</b>" : esc(C.policy.version) + " (effective " + E.fmtDate(C.policy.effective) + ")") + "</span></div><div class=\"sx-btnrow\"><button class=\"sx-link\" data-act=\"sellerOut\">Sign out</button></div></div>";
     h2 += '<h1 class="sx-h2">Plan Salesforce Commit</h1><p class="sx-sub">Model two commitment scenarios, check them against policy, and see drawdown and shortfall exposure before Deal Desk review.</p>';
     if (f.noPolicy) h2 += CEP.note("e", "<strong>No policy version is loaded.</strong> Scenarios can’t be checked or exported without one. Ask Deal Desk to publish the current policy. <button class=\"sx-link\" data-act=\"loadPolicy\">Reload policy</button>");
     h2 += '<details class="sx-det sx-det--box"><summary>Policy rules (' + esc(C.policy.version) + ')</summary><ul><li>Minimum annual commitment ' + E.money(C.policy.minAnnual) + "</li><li>Term " + C.policy.termMin + "–" + C.policy.termMax + " whole years</li><li>Unallocated amount up to " + Math.round(C.policy.unallocatedMax * 100) + "% of the commitment</li>" +
-      C.categories.map(function (c) { return "<li>" + esc(c.name) + ": " + (c.eligible ? "eligible, cap " + Math.round(c.cap * 100) + "% of allocated spend" : "not eligible — " + esc(c.why)) + "</li>"; }).join("") + "<li>No negotiated rates or discounts are modeled in this prototype.</li></ul></details>";
+      C.categories.map(function (c) { return "<li>" + esc(c.name) + ": " + (c.eligible ? "eligible, cap " + Math.round(c.cap * 100) + "% of allocated spend" : "not eligible — " + esc(c.why)) + "</li>"; }).join("") + "<li>No negotiated rates or discounts are modeled.</li></ul></details>";
     h2 += '<div class="cep-scen">' + editor("A", s.seller.A, a) + editor("B", s.seller.B, b) + "</div>";
     if (!f.noPolicy) {
       CEP.track("commit_scenario_compared", { validA: a.valid, validB: b.valid });
@@ -71,7 +71,7 @@
   A.resetCommit = function () { S().seller.A = JSON.parse(JSON.stringify(C.scenarios.A)); S().seller.B = JSON.parse(JSON.stringify(C.scenarios.B)); S().seller.exported = false; CEP.save(); CEP.render(); };
   A.exportCommit = function () {
     var s = S(), L = [];
-    L.push("DEAL DESK BRIEF — SALESFORCE COMMIT SCENARIOS"); L.push("ILLUSTRATIVE RESEARCH PROTOTYPE · SYNTHETIC DATA · NOT A QUOTE OR CONTRACT");
+    L.push("DEAL DESK BRIEF — SALESFORCE COMMIT SCENARIOS"); L.push("ILLUSTRATIVE · NOT A QUOTE OR CONTRACT");
     L.push("Account: " + C.account + " · Policy: " + C.policy.version + " (effective " + C.policy.effective + ") · Generated " + new Date().toISOString());
     ["A", "B"].forEach(function (k) {
       var sc = s.seller[k], ev = E.commitEval(sc, s.rs.failures);

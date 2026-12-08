@@ -133,7 +133,9 @@
 .cep-acctbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; margin-bottom: 20px; background: #fff; border: 2px solid var(--sx-border-hover); border-radius: 12px; }
 .cep-acct-back { margin: 0 0 var(--space-content-sm, 12px); }
 .cep-acctbar > div:first-child { display: flex; flex-direction: column; gap: 2px; }
-.cep-acctbar strong { font: 600 18px var(--sx-display); color: var(--sx-ink); }
+.cep-acctbar strong { display: block; font: 600 18px var(--sx-display); color: var(--sx-ink); }
+.cep-xsec .cep-tiles { justify-content: flex-start; }
+.cep-xsec .cep-tiles .sx-opt { flex: 0 1 180px; }
 .cep-acctbar--seller { border-color: var(--color-on-surface-1, #001E5B); }
 .cep-expand { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 16px; }
 .cep-xcard { display: flex; flex-direction: column; gap: 6px; padding: 24px; background: rgba(255, 255, 255, 0.5); border: 2px solid var(--color-fill-accent, #066AFE); border-radius: var(--radius-hero-card, 16px); box-shadow: 0 0 0 2px var(--color-fill-accent, #066AFE), 0 10px 10px 0 rgba(6, 106, 254, 0.20); }
@@ -1446,6 +1448,7 @@ input[type="password"]:focus { border-color: var(--sx-accent); }
   flex: 0 0 auto;
 }
 .cep-addon-p strong { font: 700 36px var(--sx-display); color: var(--sx-price); line-height: 1.1; }
+.cep-xsec .cep-addon-p strong { font-size: var(--font-size-20, 20px); }
 .cep-addon-p > span:not(.sx-chip) { font-size: 13px; color: var(--sx-ink); font-weight: 700; }
 .cep-addon-p .sx-chip { margin-top: var(--space-interactive-2xs, 4px); }
 .cep-addon-inc {

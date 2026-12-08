@@ -130,6 +130,17 @@ main { display: flex; flex-direction: column; width: 100%; }
 .sf-nav__icon .icon { width: 18px; height: 18px; }
 .sf-nav__icon:hover { background: var(--color-surface-container-1, #FFFFFF); }
 .sf-nav__login { gap: 4px; text-decoration: none; }
+.sf-nav__login.is-in {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  gap: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-fill-accent, #066AFE);
+  background: var(--color-cloud-blue-95, #EAF5FE);
+}
+.sf-nav__login.is-in:hover { background: var(--color-background-1, #FFFFFF); }
+.sf-nav__login.is-in .sf-nav__login-label { display: none; }
 .sf-nav__login-label {
   font-family: var(--font-style-body-copy-2-bold-family, 'Salesforce Sans', Arial, sans-serif);
   font-weight: var(--font-weight-bold, 700);

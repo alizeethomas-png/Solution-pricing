@@ -239,7 +239,7 @@
     var rg = region(sel.region || "na") || region("na");
     var cur = sel.currency || "USD";
     var priceable = rg.priced && cur === "USD";
-    var unpricedWhy = !rg.priced ? "Prices for " + rg.name + " aren't in this prototype. We don't convert USD." : (cur !== "USD" ? cur + " prices aren't available here. We don't convert currencies." : "");
+    var unpricedWhy = !rg.priced ? "Prices for " + rg.name + " aren't available here. We don't convert USD." : (cur !== "USD" ? cur + " prices aren't available here. We don't convert currencies." : "");
     var lines = [], notes = [], partial = false, hasFrom = false;
     var meta = { currency: "USD", date: FX.meta.asOf, source: FX.meta.priceSource, taxes: "Excludes taxes" };
 
@@ -320,7 +320,7 @@
         seats + " users on " + e.name + (sel.billing === "monthly" && e.billing.indexOf("monthly") >= 0 ? ", billed monthly" : ", annual term") + ".",
         sel.actions > 0 ? num(sel.actions) + " agent actions per month (your input), 20 Flex Credits per action." : "No AI agent usage entered.",
         "Included allowances are deducted before any incremental credits.",
-        "Services range is synthetic and shown separately; it is not added to the total."
+        "Services range is shown separately; it is not added to the total."
       ] };
   }
 
@@ -348,10 +348,10 @@
     var rate = lic.rate;
     if (input.rateOverride) rate = input.rateOverride; // e.g. price changed at review (R22)
     var blocks = [];
-    if (input.role !== "buyer") blocks.push({ code: "unauthorized", msg: "Only an authorized buyer can place this order. Jordan Lee is the authorized buyer on this contract (synthetic)." });
+    if (input.role !== "buyer") blocks.push({ code: "unauthorized", msg: "Only an authorized buyer can place this order. " + A.users.buyer.name + " is the authorized buyer on this contract." });
     if (!lic.eligible) blocks.push({ code: "contract", msg: lic.reason });
     if (qty < 1) blocks.push({ code: "invalid", msg: "Enter at least 1 seat." });
-    if (lic.selfServeMax && qty > lic.selfServeMax) blocks.push({ code: "cap", msg: "Self-service orders are limited to " + lic.selfServeMax + " seats (synthetic). Larger changes go through your account team." });
+    if (lic.selfServeMax && qty > lic.selfServeMax) blocks.push({ code: "cap", msg: "Self-service orders are limited to " + lic.selfServeMax + " seats. Larger changes go through your account team." });
     if (parseDate(eff) < parseDate(FX.meta.today)) blocks.push({ code: "date", msg: "The effective date can't be in the past." });
     if (parseDate(eff) > parseDate(A.termEnd)) blocks.push({ code: "date", msg: "The effective date is after your contract ends (" + fmtDate(A.termEnd) + ")." });
     if (f.stale) blocks.push({ code: "stale", msg: "Your account data is out of date. Refresh to load your current licenses before ordering." });
@@ -399,7 +399,7 @@
     var buyCredits = packs * C.packCredits;
     var price = packs * C.packPrice;
 
-    if (input.role !== "buyer") blocks.push({ code: "unauthorized", msg: "Only an authorized buyer can top up credits. Jordan Lee is the authorized buyer on this contract (synthetic)." });
+    if (input.role !== "buyer") blocks.push({ code: "unauthorized", msg: "Only an authorized buyer can top up credits. " + A.users.buyer.name + " is the authorized buyer on this contract." });
     if (!pos.known) blocks.push({ code: "nowallet", msg: "We can't load your Digital Wallet balance right now, so we can't check what you already have. To avoid buying credits you don't need, we've paused self-service top-up." });
     if (f.legacyCredits) blocks.push({ code: "type", msg: "This org still uses legacy Data Services Credits. They have to be swapped for Flex Credits before a Flex Credit top-up. Your account team can do this." });
     if (f.commit) blocks.push({ code: "commit", msg: "This account has a Salesforce Commit agreement and we can't confirm how a top-up would draw down from it. Your account team will confirm." });
@@ -407,7 +407,7 @@
     if (horizon === "12m") blocks.push({ code: "horizon", msg: "Credits bought now expire when your term ends on " + fmtDate(A.termEnd) + ". Planning for the next 12 months is part of your renewal, which your account team handles." });
     if (C.models[model] !== true) blocks.push({ code: "model", msg: C.models[model] || "This buying model isn't available.", alt: "Pre-purchase" });
     if (packs < 1) blocks.push({ code: "invalid", msg: "Choose at least one 100K pack." });
-    if (buyCredits > C.selfServeMax) blocks.push({ code: "cap", msg: "Self-service top-ups are limited to " + credits(C.selfServeMax) + " credits (synthetic). Larger amounts go through your account team." });
+    if (buyCredits > C.selfServeMax) blocks.push({ code: "cap", msg: "Self-service top-ups are limited to " + credits(C.selfServeMax) + " credits. Larger amounts go through your account team." });
 
     if (pos.known && unmet !== null && packs > 0 && buyCredits > unmet + 2 * C.packCredits)
       warns.push("This is " + credits(buyCredits - unmet) + " more than your estimated need. Unused credits expire on " + fmtDate(C.expiry) + ".");
@@ -439,7 +439,7 @@
       warns = warns.concat(plan.warns);
     }
     var empty = !seatLines.length && packs === 0;
-    if (!empty && input.role !== "buyer") blocks.unshift({ code: "unauthorized", msg: "Only an authorized buyer can place this order. " + A.users.buyer.name + " is the authorized buyer on this contract (synthetic).", kind: "all" });
+    if (!empty && input.role !== "buyer") blocks.unshift({ code: "unauthorized", msg: "Only an authorized buyer can place this order. " + A.users.buyer.name + " is the authorized buyer on this contract.", kind: "all" });
     var seatsDue = seatLines.reduce(function (t, l) { return t + (l.prorated || 0); }, 0);
     var creditsDue = packs > 0 ? plan.price : 0;
     var ongoing = seatLines.reduce(function (t, l) { return t + (l.annualRun || 0); }, 0);

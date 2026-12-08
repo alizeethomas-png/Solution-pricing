@@ -62,6 +62,29 @@
   CEP.save = function () {
     try { sessionStorage.setItem(KEY, JSON.stringify(CEP.S)); } catch (e) { /* ignore */ }
     try { var me = CEP.S.me; if (me && me.signedIn && me.email) localStorage.setItem(ACCT_PREFIX + me.email.toLowerCase(), JSON.stringify(CEP.S.pub.saved || [])); } catch (e) { /* ignore */ }
+    if (CEP.syncNavAuth) CEP.syncNavAuth();
+  };
+  CEP.isSignedIn = function () {
+    var s = CEP.S;
+    return !!(s && ((s.acct && s.acct.signedIn) || (s.me && s.me.signedIn)));
+  };
+  CEP.syncNavAuth = function () {
+    var a = document.querySelector(".sf-nav__login");
+    if (!a) return;
+    var on = CEP.isSignedIn();
+    a.classList.toggle("is-in", on);
+    var lab = a.querySelector(".sf-nav__login-label");
+    if (lab) {
+      if (on) lab.setAttribute("hidden", "hidden");
+      else lab.removeAttribute("hidden");
+    }
+    if (on) {
+      a.setAttribute("aria-label", "Account");
+      a.setAttribute("href", (CEP.S.acct && CEP.S.acct.signedIn) ? "#/account" : "#/next");
+    } else {
+      a.setAttribute("aria-label", "Login to expand your account");
+      a.setAttribute("href", "#/account");
+    }
   };
   CEP.reset = function (keepVariant) {
     var v = CEP.S.variant, p = CEP.S.participant;
@@ -156,7 +179,7 @@
     var accts = [["google.png", "Google"], ["salesforce-mark.svg", "Salesforce"], ["mulesoft-mark.svg", "MuleSoft"], ["spiff-mark.svg", "Spiff"]];
     var h = '<div class="cep-tb" data-ctx="' + o.ctx + '">' +
       '<img class="cep-tb__logo" src="assets/login/salesforce-lockup.svg" alt="Salesforce" />' +
-      '<p class="cep-tb__badge">Trailblazer ID sign-in (simulated)</p>' +
+      '<p class="cep-tb__badge">Trailblazer ID sign-in</p>' +
       '<h2 class="cep-tb__title" id="tb-title">' + (create ? "Create your Trailblazer account" : "Choose an account") + "</h2>" +
       '<p class="cep-tb__sub">' + esc(o.purpose) + "</p>";
     if (!create) h += '<div class="cep-tb__accts">' + accts.map(function (a) { return '<button type="button" class="cep-tb__acct" data-act="tbAccount" data-ctx="' + o.ctx + '"><img src="assets/login/' + a[0] + '" alt="" width="16" height="16" /> ' + a[1] + "</button>"; }).join("") + '</div><div class="cep-tb__or" aria-hidden="true">Or</div>';
@@ -164,11 +187,11 @@
       (create ? '<label class="cep-tb__field" for="tb-n">Full name<input id="tb-n" type="text" autocomplete="name" /></label><label class="cep-tb__field" for="tb-c">Company<input id="tb-c" type="text" autocomplete="organization" /></label>' : "") +
       '<label class="cep-tb__field" for="tb-e">Business email<input id="tb-e" type="text" autocomplete="username" data-in="tbEmail" data-live="1" value="' + esc(email) + '"' + (o.err ? ' aria-invalid="true" aria-describedby="tb-err"' : "") + " /></label>" +
       (o.err ? '<p class="sx-err" id="tb-err" role="alert">' + esc(o.err) + "</p>" : "") +
-      '<label class="cep-tb__field" for="tb-p">Password<input id="tb-p" type="password" autocomplete="' + (create ? "new-password" : "current-password") + '" placeholder="Any value works in this prototype" /></label>' +
+      '<label class="cep-tb__field" for="tb-p">Password<input id="tb-p" type="password" autocomplete="' + (create ? "new-password" : "current-password") + '" placeholder="Password" /></label>' +
       '<button type="submit" class="sf-cta sf-cta--primary sf-cta--hero cep-tb__next" data-act="tbSubmit" data-ctx="' + o.ctx + '">' + (create ? "Sign up" : "Log in") + "</button></form>" +
       '<p class="cep-tb__fine">' + (create ? 'Already have an account? <button type="button" data-act="tbMode" data-ctx="' + o.ctx + '" data-v="signin">Log in</button>.' :
         'Explore <button type="button" data-act="tbBenefits">Trailblazer account benefits</button>.' + (o.ctx === "prospect" ? '<br>Don’t have an account? <button type="button" data-act="tbMode" data-ctx="' + o.ctx + '" data-v="create">Sign up for free</button>.' : "")) + "</p>" +
-      '<p class="cep-tb__sim">Simulated. No real account or password is checked, and nothing is sent.</p></div>';
+      "</div>";
     return h;
   };
   CEP.inp.tbEmail = function (el) {
@@ -178,11 +201,11 @@
     if (ctx === "customer" && CEP.S.acct) CEP.S.acct.email = v;
     if (ctx === "prospect" && CEP.S.me) CEP.S.me.email = v;
   };
-  CEP.act.tbBenefits = function () { CEP.toast("Trailblazer account benefits (not part of this prototype)"); };
+  CEP.act.tbBenefits = function () { CEP.toast("Trailblazer account benefits"); };
   CEP.act.tbSubmit = function (el) { var c = el.getAttribute("data-ctx"); if (c === "customer") CEP.act.signIn(); else CEP.act.gateSubmit(); };
   CEP.act.tbAccount = function (el) { // choosing an account signs in with a sample email
     var c = el.getAttribute("data-ctx"), f = document.getElementById("tb-e");
-    if (f && !f.value) f.value = c === "customer" ? "jordan.lee@northwind.example" : "alex.kim@example.com";
+    if (f && !f.value) f.value = c === "customer" ? "john.doe@northwind.example" : "alex.kim@example.com";
     CEP.act.tbSubmit(el);
   };
   document.addEventListener("submit", function (e) { var f = e.target.closest(".cep-tb__form"); if (f) { e.preventDefault(); CEP.act.tbSubmit(f); } });
@@ -244,8 +267,9 @@
     var map = {
       illustrative: ["is-from", "Illustrative list price"], partial: ["is-sub", "Partial total"], from: ["is-sub", "Starting price"],
       unpriced: ["is-pre", "Not priced"], included: ["is-est", "Included"], incompatible: ["is-sub", "Not compatible"],
-      synthetic: ["is-pre", "Synthetic"], simulated: ["is-pre", "Simulated"], concept: ["is-sub", "Concept only"], live: ["is-est", "Live trial"]
+      concept: ["is-sub", "Concept only"], live: ["is-est", "Live trial"]
     };
+    if (st === "synthetic" || st === "simulated") return "";
     var m = map[st] || ["is-pre", st];
     return '<span class="sx-chip ' + m[0] + '">' + esc(m[1]) + "</span>";
   };
@@ -505,7 +529,7 @@
     var out;
     try { out = fn(); } catch (err) {
       if (window.console) console.error(err);
-      out = CEP.page('<h1 class="sx-h2">Something went wrong on this screen</h1><p class="sx-sub">Your selections are saved. Go back, or reset from Research controls.</p><a class="sf-cta sf-cta--primary sf-cta--medium" href="#/">Go to pricing</a>', { narrow: true });
+      out = CEP.page('<h1 class="sx-h2">Something went wrong on this screen</h1><p class="sx-sub">Your selections are saved. Go back, or start over from the pricing home.</p><a class="sf-cta sf-cta--primary sf-cta--medium" href="#/">Go to pricing</a>', { narrow: true });
     }
     app.innerHTML = out;
     document.body.classList.toggle("sx-has-bar", !!app.querySelector(".sx-bar"));
@@ -523,6 +547,7 @@
     }
     if (CEP.afterRender) { var f = CEP.afterRender; CEP.afterRender = null; f(); }
     if (openCustomerGate) CEP.drawCustomerGate();
+    CEP.syncNavAuth();
   };
   CEP.go = function (hash) { if (location.hash === hash) CEP.render(); else location.hash = hash; };
   window.addEventListener("hashchange", CEP.render);
