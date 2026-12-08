@@ -1067,29 +1067,6 @@ input[type="password"]:focus { border-color: var(--sx-accent); }
   font-size: var(--font-size-16, 16px);
   line-height: var(--font-line-height-snug, 1.25);
 }
-.cep-gateway .cep-expect {
-  display: inline-flex;
-  gap: var(--space-interactive-xs, 8px);
-  align-items: flex-start;
-  margin: 0 auto;
-  padding: var(--space-interactive-xs, 8px) var(--space-content-sm, 12px);
-  max-width: 640px;
-  background: var(--color-cloud-blue-95, #EAF5FE);
-  border: 1.5px solid var(--color-fill-accent, #066AFE);
-  border-radius: var(--radius-hero-card, 16px);
-  box-shadow: none;
-  color: var(--color-on-surface-1, #001E5B);
-  font-size: var(--font-size-14, 14px);
-  line-height: var(--font-line-height-snug, 1.25);
-  text-align: left;
-}
-.cep-gateway .cep-expect .icon {
-  flex-shrink: 0;
-  width: 16px;
-  height: 16px;
-  margin-top: 2px;
-  color: var(--color-fill-accent, #066AFE);
-}
 .cep-gateway .cep-tiles--audience {
   width: 100%;
   margin-top: var(--space-content-sm, 12px);
@@ -1103,28 +1080,75 @@ input[type="password"]:focus { border-color: var(--sx-accent); }
   width: 32px;
   height: 32px;
 }
-.cep-gateway .cep-steps3 {
+.cep-how {
+  --cep-how-dot: var(--font-size-24, 24px);
+  --cep-how-line: color-mix(in srgb, var(--color-background-1, #FFFFFF) 45%, transparent);
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   width: 100%;
   max-width: 960px;
-  margin: var(--space-content-sm, 12px) 0 0;
+  margin: var(--space-content-md, 16px) 0 0;
   padding: 0;
+  position: relative;
+  text-align: center;
+  gap: 0;
 }
-.cep-gateway .cep-steps3 li {
-  background: rgba(255, 255, 255, 0.5);
-  border: 1.5px solid var(--color-fill-accent, #066AFE);
-  border-radius: var(--radius-hero-card, 16px);
-  box-shadow: 0 8px 24px -6px rgba(24, 24, 24, 0.16);
-  padding: var(--space-interactive-xs, 8px) var(--space-content-sm, 12px);
+.cep-how::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: calc(var(--cep-how-dot) / 2);
+  left: 16.666%;
+  width: 66.668%;
+  height: 1px;
+  background: var(--cep-how-line);
+  pointer-events: none;
 }
-.cep-gateway .cep-steps3__n {
+.cep-how li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin: 0;
+  padding: 0 var(--space-content-sm, 12px);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  position: relative;
+  gap: var(--space-interactive-2xs, 4px);
+}
+.cep-how__n {
+  position: relative;
+  z-index: 1;
+  width: var(--cep-how-dot);
+  height: var(--cep-how-dot);
+  border-radius: 50%;
   background: var(--color-fill-accent, #066AFE);
   color: var(--color-background-1, #FFFFFF);
+  font: 700 var(--font-size-14, 14px) var(--sx-body);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 4px var(--color-cloud-blue-90, #CFE9FE);
 }
-.cep-gateway .cep-steps3__t strong {
-  color: var(--color-on-surface-1, #001E5B);
+.cep-how__t {
+  display: block;
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-style-display-8-family, "Avant Garde For Salesforce", "ITC Avant Garde", Arial, sans-serif);
+  font-weight: var(--font-weight-bold, 700);
   font-size: var(--font-size-16, 16px);
+  line-height: var(--font-line-height-snug, 1.25);
+  color: var(--color-on-surface-1, #001E5B);
 }
-.cep-gateway .cep-steps3__t span {
+.cep-how__d {
+  display: block;
+  position: relative;
+  z-index: 1;
+  font-size: var(--font-size-14, 14px);
+  line-height: var(--font-line-height-snug, 1.25);
   color: var(--color-on-surface-4, #747474);
 }
 .cep-gateway .cep-stepnav {
@@ -1144,10 +1168,6 @@ input[type="password"]:focus { border-color: var(--sx-accent); }
     font-size: var(--font-size-14, 14px);
     margin-bottom: var(--space-interactive-2xs, 4px);
   }
-  .cep-gateway .cep-expect {
-    font-size: var(--font-size-14, 14px);
-    padding: var(--space-interactive-xs, 8px) var(--space-content-sm, 12px);
-  }
   .cep-gateway .cep-tiles--audience {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -1165,12 +1185,26 @@ input[type="password"]:focus { border-color: var(--sx-accent); }
   .cep-gateway .cep-tiles--audience .sx-opt__n {
     font-size: var(--font-size-14, 14px);
   }
-  .cep-gateway .cep-steps3 {
-    gap: var(--space-interactive-xs, 8px);
+  .cep-how {
+    grid-template-columns: 1fr;
+    gap: var(--space-content-lg, 24px);
+    margin-inline: auto;
   }
-  .cep-gateway .cep-steps3__t span { display: block; }
-  .cep-gateway .cep-steps3 li { align-items: flex-start; }
-  .cep-gateway .cep-steps3__t strong {
+  .cep-how::before {
+    display: none;
+  }
+  .cep-how li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    width: 1px;
+    height: var(--space-content-lg, 24px);
+    transform: translateX(-50%);
+    background: var(--cep-how-line);
+    pointer-events: none;
+  }
+  .cep-how__t {
     font-size: var(--font-size-14, 14px);
   }
   .cep-gateway .cep-stepnav {

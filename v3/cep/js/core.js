@@ -6,7 +6,7 @@
 (function () {
   "use strict";
   var FX = window.CEP_FX, E = window.CEP_ENGINE;
-  var KEY = "cep.proto.v7";
+  var KEY = "cep.proto.v8";
   var CEP = window.CEP = { FX: FX, E: E, routes: {}, act: {}, inp: {}, views: {} };
 
   /* ── state ────────────────────────────────────────────────────── */
@@ -15,7 +15,7 @@
     return {
       v: 1, session: newSession(), participant: "", variant: "guided",
       ctx: { industry: null, size: null, region: "na", cloud: "crm", goals: [], freeText: "", suggested: [], skipped: false },
-      view: { period: "mo", audience: null, audienceDone: false, featAll: false, indAll: false },
+      view: { period: "mo", audience: "new", audienceDone: false, featAll: false, indAll: false },
       me: { signedIn: false, email: "", name: "" }, pendingGate: null,
       pub: { ed: null, seats: null, billing: "monthly", accepted: {}, declined: {}, actions: 0, currency: "USD", model: "prepurchase", successPlan: "standard", saved: [], compare: [], next: null, lastRoute: "#/explore", browseProduct: "all" },
       trial: { state: null, tasks: [], kind: null },
@@ -34,7 +34,14 @@
      (simulated) account and are stored per email in localStorage, so they come
      back only when that person signs in again. */
   var ACCT_PREFIX = "cep.v5.saved::";
-  try { localStorage.removeItem(KEY); localStorage.removeItem("cep.proto.v3"); localStorage.removeItem("cep.proto.v2"); localStorage.removeItem("cep.proto.v1"); } catch (e) { /* */ }
+  try {
+    localStorage.removeItem(KEY);
+    localStorage.removeItem("cep.proto.v7");
+    localStorage.removeItem("cep.proto.v3");
+    localStorage.removeItem("cep.proto.v2");
+    localStorage.removeItem("cep.proto.v1");
+  } catch (e) { /* */ }
+  try { sessionStorage.removeItem("cep.proto.v7"); } catch (e) { /* */ }
   CEP.loadAccountSaves = function (email) { try { var r = localStorage.getItem(ACCT_PREFIX + email.toLowerCase()); return r ? JSON.parse(r) : []; } catch (e) { return []; } };
   function load() {
     try { var raw = sessionStorage.getItem(KEY); if (raw) { var s = JSON.parse(raw); if (s && s.v === 1) return merge(fresh(), s); } } catch (e) { /* storage unavailable */ }
@@ -405,7 +412,7 @@
     if (!confirm("Clear your goals and selections and start over?")) return;
     var keep = CEP.S.me && CEP.S.me.signedIn ? CEP.S.pub.saved : [];
     var f = fresh(); CEP.S.ctx = f.ctx; CEP.S.pub = f.pub; CEP.S.pub.saved = keep; CEP.S.trial = f.trial; CEP.S.hand = f.hand; CEP.save();
-    CEP.S.view = CEP.S.view || {}; CEP.S.view.audience = null; CEP.S.view.audienceDone = false;
+    CEP.S.view = CEP.S.view || {}; CEP.S.view.audience = "new"; CEP.S.view.audienceDone = false;
     CEP.track("context_changed", { reset: true }); location.hash = "#/audience"; CEP.render();
   };
 
@@ -441,7 +448,7 @@
     var path = CEP.route();
     if ((path === "/audience" || path === "/") && path !== lastPath) {
       CEP.S.view = CEP.S.view || {};
-      CEP.S.view.audience = null;
+      CEP.S.view.audience = "new";
       CEP.S.view.audienceDone = false;
       CEP.save();
     }
@@ -558,9 +565,11 @@
 
   CEP.boot = function () {
     var h = location.hash;
-    if (!h || h === "#" || h === "#/") {
-      CEP.S.view = CEP.S.view || {};
-      CEP.S.view.audience = null;
+    CEP.S.view = CEP.S.view || {};
+    var committed = !!(CEP.S.view.audienceDone && (CEP.S.view.audience === "new" || CEP.S.view.audience === "existing"));
+    var flowHash = /^#\/(explore|recommend|estimate|next|account|start|try)(\/|$)/.test(h);
+    if (!h || h === "#" || h === "#/" || (flowHash && !committed)) {
+      CEP.S.view.audience = "new";
       CEP.S.view.audienceDone = false;
       CEP.save();
       history.replaceState(null, "", (location.pathname || "") + (location.search || "") + "#/audience");

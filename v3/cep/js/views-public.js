@@ -88,9 +88,9 @@
 
   /* ═════════ GATEWAY · CUSTOMER OR PROSPECT (not a flow step) ═════════
      Shown every time the prototype is entered from the homepage, and
-     whenever the user navigates back to it. Selection is stored for later
-     screens but cleared on each visit so nothing is preselected.
-     Prospect continues at #/explore; Customer at #/account. */
+     whenever the user navigates back to it. “I’m new to Salesforce” is
+     selected by default. Prospect continues at #/explore; Customer at
+     #/account. */
   var AUDIENCE = [
     { id: "new", n: "I’m new to Salesforce", icon: "target" },
     { id: "existing", n: "I’m already a customer", icon: "user" }
@@ -109,16 +109,22 @@
   };
   function audienceHow(id) {
     var steps = HOW[id] || HOW.new;
-    return '<ol class="cep-steps3">' + steps.map(function (st, i) {
-      return '<li><span class="cep-steps3__n" aria-hidden="true">' + (i + 1) + '</span><span class="cep-steps3__t"><strong>' + esc(st[0]) + "</strong><span>" + esc(st[1]) + "</span></span></li>";
+    return '<ol class="cep-how" role="list" aria-label="How it works">' + steps.map(function (st, i) {
+      return '<li><span class="cep-how__n" aria-hidden="true">' + (i + 1) + "</span>" +
+        '<strong class="cep-how__t">' + esc(st[0]) + "</strong>" +
+        '<span class="cep-how__d">' + esc(st[1]) + "</span></li>";
     }).join("") + "</ol>";
   }
   function audiencePage() {
-    var cur = S().view && S().view.audience;
-    var picked = cur === "new" || cur === "existing";
+    S().view = S().view || {};
+    var cur = S().view.audience;
+    if (cur !== "new" && cur !== "existing") {
+      cur = "new";
+      S().view.audience = "new";
+      CEP.save();
+    }
     var h = '<h1 class="sx-vh">Customer or Prospect</h1>';
     h += '<p class="cep-gateway__lead">' + esc(FX.copy.hubLead) + "</p>";
-    h += '<p class="cep-expect" role="note"><i class="icon icon--info" aria-hidden="true"></i><span>' + esc(FX.copy.expect) + "</span></p>";
     h += '<div class="cep-tiles cep-tiles--audience" role="radiogroup" aria-label="Customer or Prospect">';
     h += AUDIENCE.map(function (o) {
       var on = cur === o.id;
@@ -127,14 +133,18 @@
         '<span class="sx-opt__n">' + esc(o.n) + "</span></button>";
     }).join("");
     h += "</div>";
-    h += audienceHow(picked ? cur : "new");
-    h += stepNav("../index.html", "Back", "#/explore", "Continue", { act: "toAudience", disabled: !picked });
+    h += audienceHow(cur);
+    h += stepNav("../index.html", "Back", "#/explore", "Continue", { act: "toAudience" });
     return CEP.page('<div class="cep-explore cep-gateway">' + h + "</div>");
   }
   R["/audience"] = audiencePage;
   R["/"] = audiencePage;
   A.audience = function (el) {
-    var v = el.getAttribute("data-v"); S().view = S().view || {}; S().view.audience = v;
+    var v = el.getAttribute("data-v");
+    if (v !== "new" && v !== "existing") return;
+    S().view = S().view || {};
+    if (S().view.audience === v) return;
+    S().view.audience = v;
     CEP.track("context_changed", { audience: v }); CEP.save(); CEP.render();
     var t = document.getElementById("aud-" + v); if (t) t.focus();
   };
@@ -146,8 +156,10 @@
     }
   });
   A.toAudience = function () {
-    var v = S().view && S().view.audience;
-    if (v !== "new" && v !== "existing") return;
+    S().view = S().view || {};
+    var v = S().view.audience;
+    if (v !== "new" && v !== "existing") v = "new";
+    S().view.audience = v;
     S().view.audienceDone = true;
     CEP.track("pricing_entry", { entry: v === "existing" ? "B" : "guided", audience: v });
     CEP.save();
