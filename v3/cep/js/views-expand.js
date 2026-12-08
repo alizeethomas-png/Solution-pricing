@@ -32,7 +32,8 @@
   function needSignin() { var a = S().acct; return !a.signedIn || !who(); }
   function acctBar() {
     var u = who() || AC.users.buyer;
-    return '<div class="cep-acctbar"><div><strong>Hi ' + esc(u.name) + "</strong><strong>" + esc(AC.name) + '</strong><span class="sx-mod__d">' + esc(u.roleLabel) + " · Contract " + esc(AC.contract) + "</span></div></div>";
+    var role = '<span class="cep-acctbar__role">' + (u.role === "buyer" ? CEP.ic.check : "") + "<span>" + esc(u.roleLabel) + "</span></span>";
+    return '<div class="cep-acctbar"><strong>Hi ' + esc(u.name) + ",</strong><strong>" + esc(AC.name) + '</strong><span class="sx-mod__d">' + role + " · Contract " + esc(AC.contract) + "</span></div>";
   }
   /* "List $395/user/mo · Your rate $375/user/mo" — the negotiated discount is visible (Leah, Nov 16) */
   function rateLine(l, rate) { var r = rate || l.rate; return (l.listRate ? '<span class="cep-list">List ' + CEP.pu(l.listRate, "user/mo") + "</span> · " : "") + '<strong class="cep-yours">Your rate ' + CEP.pu(r, "user/mo") + "</strong>"; }
@@ -63,6 +64,27 @@
   function prorateWhy(l) { return "for the " + l.remDays + " days (about " + monthsLeft(l) + " months) left, at " + E.money(l.rate) + "/user/mo"; }
   function seatWord(n) { return n + (n === 1 ? " seat" : " seats"); }
   function tr(a, b) { return '<tr><th scope="row">' + a + "</th><td>" + b + "</td></tr>"; }
+  function orderTable(q, opts) {
+    opts = opts || {};
+    var totalLabel = opts.totalLabel || "Due on your next invoice";
+    var h = '<div class="sx-tblw cep-rev-tbl"><table class="sx-tbl sx-tbl--est"><caption class="sx-vh">Order lines</caption><thead><tr><th scope="col">Items</th><th scope="col">Details</th><th scope="col">Due now</th></tr></thead><tbody>';
+    q.seatLines.forEach(function (l) {
+      var seatTip = "From " + l.lic.qty + " to " + l.newTotal + " seats";
+      var list = l.lic.listRate ? '<p class="cep-rev-list">List ' + CEP.pu(l.lic.listRate, "user/mo") + "</p>" : "";
+      var rest = "from " + E.fmtDate(l.effective) + ". " + l.qty + " × " + E.money(l.rate) + "/mo × 12 × " + l.remDays + "/" + l.termDays + " days. Ongoing at today’s rate: " + CEP.pt(l.annualRun) + ". Renewal pricing is set when you renew.";
+      h += '<tr><th scope="row"><span class="cep-rev-name">' + esc(l.lic.name) + '</span><span class="cep-rev-qty">+' + seatWord(l.qty) + CEP.infoTip("seat change", seatTip) + "</span></th>" +
+        '<td class="cep-rev-det"><p class="cep-rev-rate">Your rate ' + CEP.pu(l.rate, "user/mo") + "</p>" + list + CEP.infoTip("line details", rest) + "</td>" +
+        "<td>" + E.money(l.prorated) + "</td></tr>";
+    });
+    if (q.packs) {
+      var credRest = "Balance after top-up: " + E.credits(q.plan.newAvailable) + ".";
+      h += '<tr><th scope="row"><span class="cep-rev-name">Flex Credits</span><span class="cep-rev-qty">' + E.credits(q.plan.buyCredits) + " (" + q.packs + " × 100K)</span></th>" +
+        '<td class="cep-rev-det"><p class="cep-rev-rate">Pre-purchase, valid to ' + E.fmtDate(CR.expiry) + "</p>" + CEP.infoTip("credit details", credRest) + "</td>" +
+        "<td>" + E.money(q.creditsDue) + "</td></tr>";
+    }
+    h += '<tr class="is-total"><th scope="row">' + esc(totalLabel) + '</th><td>One-time · excludes taxes</td><td><span class="cep-rev-total">' + E.money(q.dueNow) + "</span></td></tr></tbody></table></div>";
+    return h;
+  }
 
   /* ═════════ SIGN-IN (modal, not a page) ═════════ */
   I.lgU = function (el) { S().acct.email = el.value; CEP.save(); };
@@ -291,14 +313,9 @@
     if (c.step === "done" && c.order) return R["/account/done"]();
     if (!q.ok) { c.step = "edit"; CEP.afterRender = function () { location.hash = "#/account"; }; return builder(null); }
     var changed = f.priceChanged && !c.ackRate && q.seatLines.some(function (l) { return l.lic.id === "sales_adv"; });
-    var h = acctBar() + CEP.crumbs(ACCT_STEPS, 1) + '<h1 class="sx-h2">Review your order</h1>';
+    var h = acctBar() + CEP.crumbs(ACCT_STEPS, 1) + '<h1 class="sx-h2 cep-rev-h">Review your order</h1>';
     if (changed) { var base = AC.licenses[0].rate; h += CEP.note("w", "<strong>A price changed since you started.</strong> Sales Cloud Advanced is now " + CEP.pu(base + 10, "user/mo") + " (was " + CEP.pu(base, "user/mo") + "). Check the new total before you place the order. <div><button class=\"sf-cta sf-cta--secondary sf-cta--medium\" data-act=\"ackRate\">Use the new price</button></div>"); }
-    h += '<div class="sx-tblw"><table class="sx-tbl sx-tbl--est"><caption class="sx-vh">Order lines</caption><thead><tr><th scope="col">Item</th><th scope="col">Details</th><th scope="col">Due now</th></tr></thead><tbody>';
-    q.seatLines.forEach(function (l) {
-      h += '<tr><th scope="row">' + esc(l.lic.name) + "<small>+" + seatWord(l.qty) + " (" + l.lic.qty + " → " + l.newTotal + ")</small></th><td>" + rateLine(l.lic, l.rate) + ", from " + E.fmtDate(l.effective) + "<small>" + l.qty + " × " + E.money(l.rate) + "/mo × 12 × " + l.remDays + "/" + l.termDays + " days. Ongoing at today’s rate: " + CEP.pt(l.annualRun) + ". Renewal pricing is set when you renew.</small></td><td>" + E.money(l.prorated) + "</td></tr>";
-    });
-    if (q.packs) h += '<tr><th scope="row">Flex Credits<small>' + E.credits(q.plan.buyCredits) + " (" + q.packs + " × 100K)</small></th><td>Pre-purchase, valid to " + E.fmtDate(CR.expiry) + "<small>Balance after top-up: " + E.credits(q.plan.newAvailable) + "</small></td><td>" + E.money(q.creditsDue) + "</td></tr>";
-    h += '<tr class="is-total"><th scope="row">Due on your next invoice</th><td>One-time · excludes taxes</td><td>' + E.money(q.dueNow) + "</td></tr></tbody></table></div>";
+    h += orderTable(q, { totalLabel: "Due on your next invoice" });
     if (q.ongoingAnnual) h += '<p class="sx-fine">Added ongoing cost at today’s rate: ' + CEP.pt(q.ongoingAnnual) + (CEP.isMo() ? " (" + E.money(q.ongoingAnnual) + "/yr)" : "") + ".</p>";
     q.warns.forEach(function (w) { h += CEP.note("w", esc(w)); });
     h += '<p class="sx-fine">Added to your existing invoice. No card details are collected. Your calculator estimate is not an order; only the amounts above would be bought.</p>';
@@ -310,18 +327,21 @@
   A.place = function () {
     var s = S(), c = cart(), f = s.rs.failures;
     if (c.submitting || c.order) { CEP.track("order_blocked_mock", { kind: "combined", reason: "duplicate_submit" }); CEP.toast("Already submitted — no duplicate order created"); return; }
-    c.submitting = true; c.error = false; CEP.save(); CEP.render();
+    c.submitting = true; c.error = false; CEP.save();
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduce && typeof playConfetti === "function") playConfetti();
+    CEP.render();
     setTimeout(function () {
       c.submitting = false;
       if (f.orderFail) { f.orderFail = false; c.error = true; CEP.track("order_blocked_mock", { kind: "combined", reason: "order_failed" }); CEP.save(); CEP.render(); return; }
       var q = quote(), lines = [];
       q.seatLines.forEach(function (l) { lines.push([l.lic.name, "+" + seatWord(l.qty) + " from " + E.fmtDate(l.effective) + " · " + prorateWhy(l), E.money(l.prorated)]); });
       if (q.packs) lines.push(["Flex Credits", E.credits(q.plan.buyCredits) + ", valid to " + E.fmtDate(CR.expiry), E.money(q.creditsDue)]);
-      c.order = { id: "ORD-" + Math.floor(100000 + Math.random() * 899999), at: new Date().toISOString(), lines: lines, due: q.dueNow, ongoing: q.ongoingAnnual, prov: "pending", newBalance: q.packs ? q.plan.newAvailable : null };
+      c.order = { id: "ORD-" + Math.floor(100000 + Math.random() * 899999), at: new Date().toISOString(), lines: lines, due: q.dueNow, ongoing: q.ongoingAnnual, prov: "pending", newBalance: q.packs ? q.plan.newAvailable : null, effective: c.effective };
       c.step = "done"; s.acct.orders.push({ id: c.order.id });
       CEP.track("order_confirmed_mock", { kind: "combined", id: c.order.id, seats: q.seatLines.length, packs: q.packs });
       CEP.save(); CEP.go("#/account/done");
-    }, 700);
+    }, reduce ? 0 : 800);
   };
 
   /* ═════════ CONFIRMATION ═════════ */
@@ -332,8 +352,10 @@
     }
     var c = cart(), o = c.order;
     if (!o) return builder(null);
-    var h = acctBar() + CEP.crumbs(ACCT_STEPS, 2) + '<div class="cep-confirm"><h1 class="sx-h2">Order placed</h1><p class="sx-sub">Order ' + esc(o.id) + " · " + new Date(o.at).toLocaleString() + "</p>";
-    h += '<div class="sx-tblw"><table class="sx-tbl"><tbody>' + o.lines.map(function (l) { return '<tr><th scope="row">' + esc(l[0]) + "<small>" + esc(l[1]) + "</small></th><td>" + esc(l[2]) + "</td></tr>"; }).join("") + '<tr class="is-total"><th scope="row">Due on your next invoice</th><td>' + E.money(o.due) + "</td></tr></tbody></table></div>";
+    var q = quote();
+    var startOn = E.fmtDate(o.effective || c.effective || FX.meta.today);
+    var h = acctBar() + CEP.crumbs(ACCT_STEPS, 2) + '<div class="cep-confirm"><div class="cep-placed"><span class="cep-placed__ok" aria-hidden="true">' + CEP.ic.check + '</span><div><h1 class="sx-h2">Order placed</h1><p class="sx-sub">Your order has been successfully placed. You will be able to see it reflected in your contract starting ' + startOn + ".</p><p class=\"sx-fine\">Order " + esc(o.id) + " · " + new Date(o.at).toLocaleString() + "</p></div></div>";
+    h += orderTable(q, { totalLabel: "Will be charged on your next invoice" });
     if (o.ongoing) h += '<p class="sx-fine">Added ongoing cost at today’s rate: ' + CEP.pt(o.ongoing) + ".</p>";
     h += '<div class="cep-prov"><span class="sx-tagline">Activation status</span>' + (o.prov === "pending" ? '<p><span class="sx-chip is-sub">Pending</span> New seats usually appear in Setup and credits in Digital Wallet within a few minutes. <button class="sx-link" data-act="provRefresh">Refresh status</button></p>' : '<p><span class="sx-chip is-est">Active</span> Seats are ready to assign' + (o.newBalance !== null ? " and your balance is now " + E.credits(o.newBalance) : "") + ".</p>") + "</div>";
     h += '<div class="sx-foot"><a class="sf-cta-back" href="#/">Back to pricing</a><span class="sx-foot__n"></span><a class="sf-cta sf-cta--primary sf-cta--medium" href="#/account">Start a new order</a></div></div>';
