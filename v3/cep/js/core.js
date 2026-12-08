@@ -144,10 +144,15 @@
     CEP.render();
   };
   /* ── Trailblazer ID-style sign-in (simulated), shared by the customer
-     sign-in page and the prospect Save / Compare / Download / Trial gate.
+     sign-in modal and the prospect Save / Compare / Download / Trial gate.
      o: { ctx: "customer"|"prospect", mode: "signin"|"create", email, err, purpose } */
+  CEP.tbidEmailValue = function () {
+    var u = document.getElementById("tb-e");
+    return (u && u.value || "").trim();
+  };
   CEP.tbid = function (o) {
     var create = o.mode === "create";
+    var email = o.email || "";
     var accts = [["google.png", "Google"], ["salesforce-mark.svg", "Salesforce"], ["mulesoft-mark.svg", "MuleSoft"], ["spiff-mark.svg", "Spiff"]];
     var h = '<div class="cep-tb" data-ctx="' + o.ctx + '">' +
       '<img class="cep-tb__logo" src="assets/login/salesforce-lockup.svg" alt="Salesforce" />' +
@@ -157,7 +162,7 @@
     if (!create) h += '<div class="cep-tb__accts">' + accts.map(function (a) { return '<button type="button" class="cep-tb__acct" data-act="tbAccount" data-ctx="' + o.ctx + '"><img src="assets/login/' + a[0] + '" alt="" width="16" height="16" /> ' + a[1] + "</button>"; }).join("") + '</div><div class="cep-tb__or" aria-hidden="true">Or</div>';
     h += '<form class="cep-tb__form" data-ctx="' + o.ctx + '" novalidate>' +
       (create ? '<label class="cep-tb__field" for="tb-n">Full name<input id="tb-n" type="text" autocomplete="name" /></label><label class="cep-tb__field" for="tb-c">Company<input id="tb-c" type="text" autocomplete="organization" /></label>' : "") +
-      '<label class="cep-tb__field" for="tb-e">Business email<input id="tb-e" type="email" autocomplete="username" value="' + esc(o.email || "") + '"' + (o.err ? ' aria-invalid="true" aria-describedby="tb-err"' : "") + " /></label>" +
+      '<label class="cep-tb__field" for="tb-e">Business email<input id="tb-e" type="text" autocomplete="username" data-in="tbEmail" data-live="1" value="' + esc(email) + '"' + (o.err ? ' aria-invalid="true" aria-describedby="tb-err"' : "") + " /></label>" +
       (o.err ? '<p class="sx-err" id="tb-err" role="alert">' + esc(o.err) + "</p>" : "") +
       '<label class="cep-tb__field" for="tb-p">Password<input id="tb-p" type="password" autocomplete="' + (create ? "new-password" : "current-password") + '" placeholder="Any value works in this prototype" /></label>' +
       '<button type="submit" class="sf-cta sf-cta--primary sf-cta--hero cep-tb__next" data-act="tbSubmit" data-ctx="' + o.ctx + '">' + (create ? "Sign up" : "Log in") + "</button></form>" +
@@ -165,6 +170,13 @@
         'Explore <button type="button" data-act="tbBenefits">Trailblazer account benefits</button>.' + (o.ctx === "prospect" ? '<br>Don’t have an account? <button type="button" data-act="tbMode" data-ctx="' + o.ctx + '" data-v="create">Sign up for free</button>.' : "")) + "</p>" +
       '<p class="cep-tb__sim">Simulated. No real account or password is checked, and nothing is sent.</p></div>';
     return h;
+  };
+  CEP.inp.tbEmail = function (el) {
+    var v = el.value || "";
+    var form = el.closest && (el.closest(".cep-tb__form") || el.closest(".cep-tb"));
+    var ctx = form && form.getAttribute("data-ctx");
+    if (ctx === "customer" && CEP.S.acct) CEP.S.acct.email = v;
+    if (ctx === "prospect" && CEP.S.me) CEP.S.me.email = v;
   };
   CEP.act.tbBenefits = function () { CEP.toast("Trailblazer account benefits (not part of this prototype)"); };
   CEP.act.tbSubmit = function (el) { var c = el.getAttribute("data-ctx"); if (c === "customer") CEP.act.signIn(); else CEP.act.gateSubmit(); };
@@ -268,6 +280,26 @@
       '<div class="sx-modal__card' + (opts.wide ? " is-wide" : "") + '" tabindex="-1"><div class="sx-mh"><h2 class="sx-h3" id="mdl-t">' + esc(title) + '</h2><button class="sx-x sx-x--lg" data-act="closeModal" aria-label="Close dialog">✕</button></div><div class="cep-mb">' + body + "</div></div></div>";
     document.body.classList.add("sx-lock");
     var card = root.querySelector(".sx-modal__card"); card.focus();
+  };
+  /* Same overlay / close / focus-trap shell as CEP.modal, with the Trailblazer
+     sign-in card inside. Used by the prospect account gate and the customer flow. */
+  CEP.drawTbidModal = function (o) {
+    CEP._lastFocus = document.activeElement;
+    var root = document.getElementById("modal-root");
+    root.innerHTML = '<div class="sx-modal" role="dialog" aria-modal="true" aria-labelledby="tb-title"><div class="sx-modal__scrim" data-act="closeModal"></div><div class="sx-modal__card cep-tb-modal" tabindex="-1"><button class="sx-x sx-x--lg cep-tb-x" data-act="closeModal" aria-label="Close dialog">✕</button>' +
+      CEP.tbid(o) + "</div></div>";
+    document.body.classList.add("sx-lock");
+    var f = document.getElementById("tb-e"); if (f) f.focus();
+  };
+  CEP.drawCustomerGate = function (err) {
+    var a = CEP.S.acct || {};
+    CEP.drawTbidModal({
+      ctx: "customer",
+      mode: "signin",
+      email: a.email,
+      err: err || a.signinErr,
+      purpose: "Log in to add seats, top up Flex Credits, or both."
+    });
   };
   CEP.closeModal = function () {
     var root = document.getElementById("modal-root"); root.innerHTML = ""; document.body.classList.remove("sx-lock");
@@ -443,9 +475,23 @@
     return path;
   };
   var lastPath = null;
+  CEP._stayHash = "#/audience";
   CEP.render = function () {
     CEP.resetTips();
     var path = CEP.route();
+    var unsignedAcct = /^\/account(\/|$)/.test(path) && !(CEP.S.acct && CEP.S.acct.signedIn);
+    var openCustomerGate = false;
+    if (unsignedAcct) {
+      var stay = CEP._stayHash || "#/audience";
+      if (/^#\/account(\/|$)/.test(stay) || stay === "#" || stay === "#/") stay = "#/audience";
+      history.replaceState(null, "", (location.pathname || "") + (location.search || "") + stay);
+      path = CEP.route();
+      openCustomerGate = true;
+    } else if (!/^\/account(\/|$)/.test(path)) {
+      var stayH = location.hash || "#/audience";
+      if (stayH === "#" || stayH === "#/") stayH = "#/audience";
+      CEP._stayHash = stayH;
+    }
     if ((path === "/audience" || path === "/") && path !== lastPath) {
       CEP.S.view = CEP.S.view || {};
       CEP.S.view.audience = "new";
@@ -476,6 +522,7 @@
       if (el) { el.focus({ preventScroll: true }); try { if (sel !== null && el.setSelectionRange) el.setSelectionRange(sel, sel); } catch (e) { /* */ } }
     }
     if (CEP.afterRender) { var f = CEP.afterRender; CEP.afterRender = null; f(); }
+    if (openCustomerGate) CEP.drawCustomerGate();
   };
   CEP.go = function (hash) { if (location.hash === hash) CEP.render(); else location.hash = hash; };
   window.addEventListener("hashchange", CEP.render);

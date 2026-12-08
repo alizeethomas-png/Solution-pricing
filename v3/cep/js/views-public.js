@@ -89,8 +89,8 @@
   /* ═════════ GATEWAY · CUSTOMER OR PROSPECT (not a flow step) ═════════
      Shown every time the prototype is entered from the homepage, and
      whenever the user navigates back to it. “I’m new to Salesforce” is
-     selected by default. Prospect continues at #/explore; Customer at
-     #/account. */
+     selected by default. Prospect continues at #/explore; Customer
+     opens the Trailblazer sign-in modal, then #/account. */
   var AUDIENCE = [
     { id: "new", n: "I’m new to Salesforce", icon: "target" },
     { id: "existing", n: "I’m already a customer", icon: "user" }
@@ -163,7 +163,8 @@
     S().view.audienceDone = true;
     CEP.track("pricing_entry", { entry: v === "existing" ? "B" : "guided", audience: v });
     CEP.save();
-    CEP.go(v === "existing" ? "#/account" : "#/explore");
+    if (v === "existing") { CEP.drawCustomerGate(); return; }
+    CEP.go("#/explore");
   };
   A.entry = function (el) { CEP.track("pricing_entry", { entry: el.getAttribute("data-entry") }); location.hash = el.getAttribute("href"); };
 
@@ -898,18 +899,19 @@
   CEP.requireAccount = function (g) { A.gate({ getAttribute: function () { return g; } }); };
   function drawGate(err) {
     var s = S();
-    CEP._lastFocus = document.activeElement;
-    var root = document.getElementById("modal-root");
-    root.innerHTML = '<div class="sx-modal" role="dialog" aria-modal="true" aria-labelledby="tb-title"><div class="sx-modal__scrim" data-act="closeModal"></div><div class="sx-modal__card cep-tb-modal" tabindex="-1"><button class="sx-x sx-x--lg cep-tb-x" data-act="closeModal" aria-label="Close dialog">✕</button>' +
-      CEP.tbid({ ctx: "prospect", mode: s.gateMode === "create" ? "create" : "signin", email: s.me.email, err: err, purpose: "To " + (GATE_WHY[s.pendingGate] || "continue") + ", log in or sign up for free. Your estimate stays as it is." }) + "</div></div>";
-    document.body.classList.add("sx-lock");
-    var f = document.getElementById("tb-e"); if (f) f.focus();
+    CEP.drawTbidModal({
+      ctx: "prospect",
+      mode: s.gateMode === "create" ? "create" : "signin",
+      email: s.me.email,
+      err: err,
+      purpose: "To " + (GATE_WHY[s.pendingGate] || "continue") + ", log in or sign up for free. Your estimate stays as it is."
+    });
   }
   A.tbMode = function (el) { if (el.getAttribute("data-ctx") === "prospect") { S().gateMode = el.getAttribute("data-v"); CEP.save(); drawGate(); } };
   A.gateMode = function (el) { S().gateMode = el.getAttribute("data-v"); CEP.save(); drawGate(); };
   A.gateSubmit = function () {
     var s = S(), em = (document.getElementById("tb-e") || {}).value || "", nm = (document.getElementById("tb-n") || {}).value || "";
-    if (!/.+@.+\..+/.test(em.trim())) { drawGate("Enter a valid work email."); return; }
+    if (!em.trim()) { drawGate("Enter a business email."); return; }
     s.me = { signedIn: true, email: em.trim(), name: nm }; var g = s.pendingGate; s.pendingGate = null;
     s.pub.saved = CEP.loadAccountSaves(s.me.email); // only this account's saved estimates
     CEP.track("login_state_selected", { role: "prospect", mode: s.gateMode, for: g }); CEP.save(); CEP.closeModal();

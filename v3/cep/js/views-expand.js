@@ -1,7 +1,8 @@
 /* ══════════════════════════════════════════════════════════════════
    views-expand.js — Entry B: existing customer "Expand my Salesforce" (v3).
    One order page: add seats, top up Flex Credits, or both at once.
-     #/account          sign-in, then the order builder
+     Sign-in is a Trailblazer modal (same as the prospect gate), not a step.
+     #/account          order builder (after simulated sign-in)
      #/account/seats    same page, scrolled to "Add seats"
      #/account/credits  same page, scrolled to "Top up Flex Credits"
      #/account/review   combined review
@@ -42,29 +43,26 @@
   function seatWord(n) { return n + (n === 1 ? " seat" : " seats"); }
   function tr(a, b) { return '<tr><th scope="row">' + a + "</th><td>" + b + "</td></tr>"; }
 
-  /* ═════════ SIGN-IN ═════════ */
-  function signIn() {
-    var a = S().acct, em = a.email || "";
-    var h = '<p class="cep-acct-back"><a class="sf-cta-back" href="#/audience">Back</a></p>' +
-      '<h1 class="sx-vh">Sign in to expand</h1>' + CEP.tbid({ ctx: "customer", mode: "signin", email: em, err: a.signinErr, purpose: "Log in to add seats, top up Flex Credits, or both." });
-    return CEP.page('<div class="cep-tb-page">' + h + "</div>");
-  }
+  /* ═════════ SIGN-IN (modal, not a page) ═════════ */
   I.lgU = function (el) { S().acct.email = el.value; CEP.save(); };
   A.signIn = function () {
-    var s = S(), u = document.getElementById("tb-e"), v = (u && u.value || "").trim();
+    var s = S(), v = CEP.tbidEmailValue();
     s.acct.email = v;
-    if (!/.+@.+\..+/.test(v)) { s.acct.signinErr = "Enter the email address you use to log in to Salesforce."; CEP.save(); CEP.render(); var x = document.getElementById("tb-e"); if (x) x.focus(); return; }
-    if (s.rs.failures.signinFail) { s.rs.failures.signinFail = false; s.acct.signinErr = "We couldn’t sign you in (simulated). Check your details and try again."; CEP.track("login_state_selected", { role: "failed" }); CEP.save(); CEP.render(); return; }
+    if (!v) { s.acct.signinErr = "Enter a business email."; CEP.save(); CEP.drawCustomerGate("Enter a business email."); return; }
+    if (s.rs.failures.signinFail) { s.rs.failures.signinFail = false; s.acct.signinErr = "We couldn’t sign you in (simulated). Check your details and try again."; CEP.track("login_state_selected", { role: "failed" }); CEP.save(); CEP.drawCustomerGate(s.acct.signinErr); return; }
     s.acct.signinErr = null; s.acct.role = s.rs.signinRole || "buyer"; s.acct.signedIn = true;
-    CEP.track("login_state_selected", { role: s.acct.role }); CEP.save(); CEP.render();
+    CEP.track("login_state_selected", { role: s.acct.role }); CEP.save(); CEP.closeModal(); CEP.go("#/account");
   };
 
-  A.signOut = function () { var s = S(); s.acct.signedIn = false; s.acct.role = null; CEP.save(); CEP.go("#/account"); };
+  A.signOut = function () { var s = S(); s.acct.signedIn = false; s.acct.role = null; CEP.save(); CEP.go("#/audience"); };
   A.refreshAcct = function () { S().rs.failures.stale = false; CEP.save(); CEP.toast("Account data refreshed (simulated)"); CEP.render(); };
 
   /* ═════════ ORDER BUILDER ═════════ */
   function builder(focus) {
-    if (needSignin()) return signIn();
+    if (needSignin()) {
+      CEP.afterRender = function () { CEP.drawCustomerGate(); };
+      return (CEP.routes["/audience"] || function () { return ""; })();
+    }
     var s = S(), a = s.acct, c = cart(), f = s.rs.failures;
     if (c.step === "done") { // leaving the confirmation starts a fresh order
       a.lastOrder = c.order ? { id: c.order.id, at: c.order.at } : a.lastOrder;
@@ -238,7 +236,10 @@
 
   /* ═════════ REVIEW ═════════ */
   R["/account/review"] = function () {
-    if (needSignin()) return signIn();
+    if (needSignin()) {
+      CEP.afterRender = function () { CEP.drawCustomerGate(); };
+      return (CEP.routes["/audience"] || function () { return ""; })();
+    }
     var s = S(), c = cart(), f = s.rs.failures, q = quote();
     if (c.step === "done" && c.order) return R["/account/done"]();
     if (!q.ok) { c.step = "edit"; CEP.afterRender = function () { location.hash = "#/account"; }; return builder(null); }
@@ -278,7 +279,10 @@
 
   /* ═════════ CONFIRMATION ═════════ */
   R["/account/done"] = function () {
-    if (needSignin()) return signIn();
+    if (needSignin()) {
+      CEP.afterRender = function () { CEP.drawCustomerGate(); };
+      return (CEP.routes["/audience"] || function () { return ""; })();
+    }
     var c = cart(), o = c.order;
     if (!o) return builder(null);
     var h = acctBar() + CEP.crumbs(ACCT_STEPS, 2) + '<div class="cep-confirm"><p class="cep-proto-tag">SIMULATED ORDER — NOTHING WAS CHARGED OR PROVISIONED</p><h1 class="sx-h2">Order placed</h1><p class="sx-sub">Order ' + esc(o.id) + " · " + new Date(o.at).toLocaleString() + "</p>";
