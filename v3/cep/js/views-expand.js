@@ -36,11 +36,27 @@
   }
   /* "List $395/user/mo · Your rate $375/user/mo" — the negotiated discount is visible (Leah, Nov 16) */
   function rateLine(l, rate) { var r = rate || l.rate; return (l.listRate ? '<span class="cep-list">List ' + CEP.pu(l.listRate, "user/mo") + "</span> · " : "") + '<strong class="cep-yours">Your rate ' + CEP.pu(r, "user/mo") + "</strong>"; }
-  function licensePrice(l) {
+  function periodWords() { return CEP.isMo() ? "month" : "year"; }
+  function perUserRate(rate) {
+    if (rate == null) return "";
+    return E.money(CEP.uv(rate, false)) + " per user per " + periodWords();
+  }
+  function yoursLine(l) {
+    var val = l.rate != null ? perUserRate(l.rate) : (l.included ? "Included" : "");
+    if (!val) return "";
+    return '<p class="cep-rate">Your rate <span>' + esc(val) + "</span></p>";
+  }
+  function licensePrice(l, qty) {
     if (l.rate == null) return "";
-    var fig = E.money(CEP.uv(l.rate, false));
-    var unitLab = CEP.isMo() ? "per user/month" : "per user/year";
-    return '<div class="cep-addon-p"><strong>' + fig + "</strong><span>" + unitLab + "</span></div>";
+    var n = qty || 0;
+    var unit = CEP.uv(l.rate, false);
+    var fig = E.money(n > 0 ? unit * n : unit);
+    var lab = n > 0 ? ("per " + periodWords()) : ("per user per " + periodWords());
+    return '<div class="cep-addon-p"><strong>' + fig + "</strong><span>" + lab + "</span></div>";
+  }
+  function creditPrice(packs) {
+    if (!packs) return '<div class="cep-addon-p cep-addon-p--empty"><strong>—</strong><span>per ' + periodWords() + "</span></div>";
+    return '<div class="cep-addon-p"><strong>' + E.money(CEP.uv(packs * CR.packPrice, false)) + "</strong><span>per " + periodWords() + "</span></div>";
   }
   /* Proration made visible: the amount due now covers only the days left in the term, not a month. */
   function monthsLeft(l) { return (Math.round(l.remDays / l.termDays * 12 * 10) / 10).toFixed(1); }
@@ -83,20 +99,16 @@
     if (a.role === "admin") h += CEP.note("", "<strong>You can prepare this order but not place it.</strong> " + esc(AC.users.buyer.name) + " is the authorized buyer. When you’re ready, send it to them for approval.");
     h += '<h1 class="sx-h2">Expand your Salesforce</h1>';
     h += '<p class="sx-sub">Add seats, top up Flex Credits, or both in one order. Contract ' + esc(AC.contract) + " runs to " + E.fmtDate(AC.termEnd) + " (" + days + " days left).</p>";
-    h += '<div class="cep-est-period">' + CEP.segPeriodToggle("pt-acct") + "</div>";
+    var startTip = "Prorated from this date, to " + E.fmtDate(AC.termEnd) + ". Renewal pricing is set when you renew.";
+    h += '<div class="cep-startdate"><p class="sx-mod__d">Choose how many users to add to each product</p>' +
+      '<div class="cep-startdate__row"><div class="cep-inline"><label class="sx-lbl" for="seff">Seats start on</label>' + CEP.infoTip("Seats start on", startTip) + "</div>" +
+      '<input id="seff" type="date" min="' + FX.meta.today + '" max="' + AC.termEnd + '" value="' + c.effective + '" data-in="seff" /></div></div>';
 
-    var main = seatsSection(q) + creditsSection(q, pos);
+    var main = seatsSection(q) + creditsSection(q, pos) + newProductBlock();
     var summary = summaryCard(q);
-    h += '<div class="sx-grid cep-xgrid"><div class="cep-xmain">' + main + '<div class="cep-mob-only" id="mob-order">' + summary.replace(/id="pt-[^"]*"/g, "") + '</div></div><div class="sx-side">' + summary + "</div></div>";
+    h += '<div class="sx-grid cep-xgrid"><div class="cep-xmain">' + main + '<div class="cep-mob-only" id="mob-order">' + summary.replace(/id="pt-[^"]*"/g, "") + "</div></div><div class=\"sx-side\">" + summary + "</div></div>";
     var bar = q.empty ? "" : '<div class="sx-bar"><a class="sx-bar__btn" href="#/account" data-act="toMobOrder"><span class="sx-bar__l"><strong>Your order</strong><small>' + (q.seatLines.length ? q.seatLines.reduce(function (t, l) { return t + l.qty; }, 0) + " seats" : "") + (q.seatLines.length && q.packs ? " + " : "") + (q.packs ? E.credits(q.plan.buyCredits) + " credits" : "") + '</small></span><span class="sx-bar__r"><strong>' + E.money(q.dueNow) + "</strong><small>due on next invoice</small></span></a></div>";
-    h += '<div class="cep-switch">' + CEP.ic.info + ' <span>Looking for a new product? <a href="#/explore">Explore pricing</a>. Your order here is kept.</span></div>';
-    var primary = "";
-    if (a.role === "admin") {
-      primary = (c.requestSent || q.empty) ? "" : '<button class="sf-cta sf-cta--primary sf-cta--medium" data-act="requestApproval">Send to ' + esc(AC.users.buyer.name) + " for approval</button>";
-    } else {
-      primary = '<button class="sf-cta sf-cta--primary sf-cta--medium" data-act="review"' + (q.ok ? "" : ' aria-disabled="true"') + ">Review order</button>";
-    }
-    h += '<div class="sx-foot"><a class="sf-cta-back" href="#/audience">Back</a><span class="sx-foot__n"></span>' + primary + "</div>";
+    h += '<div class="sx-foot"><a class="sf-cta-back" href="#/audience">Back</a><span class="sx-foot__n"></span></div>';
     if (focus) CEP.afterRender = function () { var el = document.getElementById(focus); if (el) { if (el.scrollIntoView) el.scrollIntoView({ block: "start" }); var hh = el.querySelector("h2"); if (hh) { hh.setAttribute("tabindex", "-1"); hh.focus({ preventScroll: true }); } } };
     return CEP.page(h, {}) + bar;
   }
@@ -107,12 +119,14 @@
 
   function seatsSection(q) {
     var c = cart();
-    var h = '<section class="sx-cb cep-xsec" id="seats" aria-labelledby="seats-h"><div class="cep-row-between"><h2 class="sx-h3" id="seats-h" style="margin:0">Add seats</h2><span class="sx-tagline">Prorated to ' + E.fmtDate(AC.termEnd) + "</span></div>" +
-      '<p class="sx-mod__d">Choose how many users to add to each product. You only pay for the days left in your term.</p><div class="cep-addons sx-mods">';
+    var h = '<section class="sx-cb cep-xsec" id="seats" aria-labelledby="seats-h"><div class="cep-xsec-head"><div><h2 class="sx-h3" id="seats-h" style="margin:0">Add seats to your products</h2><span class="sx-tagline">Prorated to ' + E.fmtDate(AC.termEnd) + "</span></div>" +
+      '<div class="cep-est-period">' + CEP.segPeriodToggle("pt-acct") + "</div></div>" +
+      '<p class="sx-mod__d">You only pay for the days left in your term.</p><div class="cep-addons sx-mods">';
     AC.licenses.forEach(function (l) {
       var qty = c.seats[l.id] || 0;
-      var desc = l.used + " of " + l.qty + " seats in use" + (l.rate ? " · " + rateLine(l) : "");
-      if (!l.eligible && l.reason) desc += ". " + esc(l.reason);
+      var extra = [];
+      if (l.listRate) extra.push("List " + perUserRate(l.listRate));
+      if (!l.eligible && l.reason) extra.push(esc(l.reason));
       var act;
       if (l.eligible) {
         act = '<div class="sx-mod__a">' + CEP.stepper("sq_" + l.id, qty, "seats to add", { hideUnit: true, min: 0, aria: "seats to add to " + l.name }) + "</div>";
@@ -122,10 +136,10 @@
         act = '<div class="sx-mod__a"><button type="button" class="sf-cta sf-cta--primary sf-cta--medium" data-act="acctTeam" data-k="seats" data-code="contract">Contact specialist</button></div>';
       }
       h += '<div class="sx-mod' + (qty > 0 ? " is-on" : "") + '"><div class="sx-mod__t"><div class="cep-addon-h"><strong>' + esc(l.name) + "</strong></div>" +
-        '<span class="sx-mod__d">' + desc + "</span>" + act + "</div>" + licensePrice(l) + "</div>";
+        yoursLine(l) + '<p class="cep-inuse">' + l.used + " of " + l.qty + " seats in use</p>" +
+        (extra.length ? '<span class="sx-mod__d">' + extra.join(". ") + "</span>" : "") + act + "</div>" + licensePrice(l, qty) + "</div>";
     });
     h += "</div>";
-    h += '<div class="sx-row cep-eff"><div><label class="sx-lbl" for="seff">Seats start on</label><input id="seff" type="date" min="' + FX.meta.today + '" max="' + AC.termEnd + '" value="' + c.effective + '" data-in="seff" /></div><p class="sx-fine">Prorated from this date to ' + E.fmtDate(AC.termEnd) + ". Renewal pricing is set when you renew.</p></div>";
     h += blockNotes(q.blocks.filter(function (b) { return b.kind === "seats"; }));
     return h + "</section>";
   }
@@ -151,20 +165,21 @@
     } else {
       h += '<div class="cep-meter" role="img" aria-label="' + E.credits(pos.used) + " of " + E.credits(pos.total) + ' credits used this term"><i style="width:' + Math.round(pos.usedPct * 100) + '%"></i></div>';
       h += '<div class="cep-kpis">' + kpi(E.credits(pos.available), "available now") + kpi(E.credits(pos.avgBurn) + "/mo", "average use, last 3 months") + kpi(E.fmtDate(pos.runout), "estimated run-out") + "</div>";
-      h += '<p class="cep-shortfall" role="status"><strong>' + E.credits(pos.shortfall) + "</strong> short before " + E.fmtDate(AC.termEnd) + "</p>";
-      h += '<details class="sx-det"><summary>How we counted your credits</summary><ul><li>This term: ' + E.credits(pos.included) + " included + " + E.credits(pos.purchased) + " pre-purchased = " + E.credits(pos.total) + ".</li><li>" + esc(CR.includedNote) + "</li><li>Used " + E.credits(pos.used) + " through " + E.fmtDate(CR.usedThrough) + ". Monthly: " + CR.burn.map(function (b) { return b.m + " " + E.credits(b.v); }).join(", ") + ".</li></ul></details>";
+      h += '<p class="cep-shortfall" role="status">' + CEP.ic.warn + "<span><strong>" + E.credits(pos.shortfall) + "</strong> short before " + E.fmtDate(AC.termEnd) + "</span></p>";
+      h += '<details class="sx-det cep-count-det"><summary>How we counted your credits</summary><ul><li>This term: ' + E.credits(pos.included) + " included + " + E.credits(pos.purchased) + " pre-purchased = " + E.credits(pos.total) + ".</li><li>" + esc(CR.includedNote) + "</li><li>Used " + E.credits(pos.used) + " through " + E.fmtDate(CR.usedThrough) + ". Monthly: " + CR.burn.map(function (b) { return b.m + " " + E.credits(b.v); }).join(", ") + ".</li></ul></details>";
     }
     // how many
-    h += '<h3 class="sx-h4">How many credits do you need?</h3>';
     var sugg = p.suggestedPacks;
     var amounts = [1, 3, 5, 10];
     if (pos.known && sugg > 0 && amounts.indexOf(sugg) < 0) amounts.push(sugg);
     amounts.sort(function (a, b) { return a - b; });
+    var packTip = "List " + E.money(CR.listPackPrice) + " · Your rate " + E.money(CR.packPrice) + " per 100K pack ($0.005 per credit). Unused credits expire on " + E.fmtDate(CR.expiry) + ".";
+    h += '<div class="cep-need"><div class="cep-need__main"><h3 class="sx-h4">How many credits do you need?</h3>';
     h += '<div class="cep-tiles cep-picks" role="group" aria-label="Choose an amount">';
     amounts.forEach(function (n) { h += pick(n, !!(pos.known && sugg > 0 && n === sugg)); });
     h += "</div>";
-    var packTip = "List " + E.money(CR.listPackPrice) + " · Your rate " + E.money(CR.packPrice) + " per 100K pack ($0.005 per credit). Unused credits expire on " + E.fmtDate(CR.expiry) + ".";
-    h += '<div class="sx-row cep-packrow"><div class="cep-inline"><label class="sx-lbl" for="packs">Or set packs of 100K</label>' + CEP.infoTip("packs of 100K", packTip) + CEP.stepper("packs", c.packs, "packs of 100K", { hideUnit: true, min: 0 }) + "</div></div>";
+    h += '<div class="sx-row cep-packrow"><div class="cep-inline"><label class="sx-lbl" for="packs">Or set packs of 100K</label>' + CEP.infoTip("packs of 100K", packTip) + CEP.stepper("packs", c.packs, "packs of 100K", { hideUnit: true, min: 0 }) + "</div></div></div>";
+    h += '<div class="cep-need__price">' + creditPrice(c.packs) + "</div></div>";
     // optional calculator
     h += '<details class="sx-det cep-calc-det"' + (c.calcOpened ? " open" : "") + '><summary>Not sure how many credits you need?</summary><div class="cep-calc-cta"><p>Estimate with <a href="' + FX.links.flexCalculator + '" target="_blank" rel="noopener noreferrer" data-act="openCalc" data-allow-disabled>Flex Credit Pricing Calculator ' + CEP.ic.ext + '</a></p><p class="sx-fine">Opens salesforce.com in a new tab. It’s a public planning tool: it can’t see your balance or contract, and nothing comes back automatically. This page keeps your order.</p></div>';
     if (c.calcOpened) {
@@ -182,12 +197,18 @@
     return h + "</section>";
   }
   function byId(l, id) { return l.filter(function (x) { return x.id === id; })[0] || l[0]; }
-  function kpi(v, l) { return '<div class="cep-kpi"><span>' + esc(l) + "</span><strong>" + esc(v) + "</strong></div>"; }
+  function kpi(v, l) { return '<div class="cep-kpi"><strong>' + esc(v) + "</strong><span>" + esc(l) + "</span></div>"; }
   function pick(n, rec) {
     var on = cart().packs === n;
-    return '<button type="button" class="sx-opt' + (on ? " is-on" : "") + '" data-act="crPacks" data-n="' + n + '" aria-pressed="' + on + '">' +
+    var amt = E.credits(n * CR.packCredits);
+    return '<button type="button" class="sx-opt' + (on ? " is-on" : "") + '" data-act="crPacks" data-n="' + n + '" aria-pressed="' + on + '" aria-label="' + esc(amt + " credits") + '">' +
       (rec ? '<span class="cep-badge">★ Recommended</span>' : "") +
-      '<span class="sx-opt__n">' + E.credits(n * CR.packCredits) + "</span><span class=\"sx-opt__s\">" + E.money(n * CR.packPrice) + "</span></button>";
+      '<span class="sx-opt__n">' + amt + '</span><span class="sx-opt__s">credits</span></button>';
+  }
+  function newProductBlock() {
+    return '<section class="sx-cb cep-xsec cep-newprod" aria-labelledby="newprod-h"><h2 class="sx-h3" id="newprod-h">Need a new product?</h2>' +
+      '<p class="cep-newprod__lead">Looking for a new product? <a href="#/explore">Explore pricing</a></p>' +
+      "<p class=\"cep-newprod__keep\">We’ll keep your order here while you explore new products.</p></section>";
   }
   function setPacks(n, how) {
     var c = cart(); n = Math.max(0, n);
@@ -234,7 +255,7 @@
   /* ── summary ─────────────────────────────────────────────────── */
   function summaryCard(q) {
     var s = S(), c = cart();
-    var h = '<aside class="sx-cv cep-order" aria-label="Your order"><div class="sx-cv__head"><h2 class="sx-cv__title">Your order</h2>' + (q.empty ? "" : (q.ok ? '<span class="sx-chip is-est">Ready to review</span>' : '<span class="sx-chip is-sub">Needs attention</span>')) + "</div>";
+    var h = '<aside class="sx-cv cep-order" aria-label="Your order"><div class="sx-cv__head"><h2 class="sx-cv__title">Your order</h2>' + (!q.empty && !q.ok ? '<span class="sx-chip is-sub">Needs attention</span>' : "") + "</div>";
     if (q.empty) h += '<p class="sx-cv__empty">Nothing added yet. Add seats, Flex Credits, or both.</p><div class="sx-btnrow"><a class="sx-link" href="#/account/seats">Add seats</a><a class="sx-link" href="#/account/credits">Add credits</a></div>';
     else {
       h += '<ul class="sx-lines">';
@@ -248,6 +269,11 @@
       if (s.acct.role === "admin") {
         h += c.requestSent ? '<p class="cep-ok-inline">Sent to ' + esc(AC.users.buyer.name) + " for approval. Your order stays here.</p>" : "";
       }
+    }
+    if (s.acct.role === "admin") {
+      if (!(c.requestSent || q.empty)) h += '<div class="sx-cv__act"><button type="button" class="sf-cta sf-cta--primary sf-cta--medium" data-act="requestApproval">Send to ' + esc(AC.users.buyer.name) + " for approval</button></div>";
+    } else {
+      h += '<div class="sx-cv__act"><button type="button" class="sf-cta sf-cta--primary sf-cta--medium" data-act="review"' + (q.ok ? "" : ' aria-disabled="true"') + ">Review order</button></div>";
     }
     CEP.track("topup_eligibility_checked", { ok: q.ok, blocks: q.blocks.map(function (b) { return b.code; }) });
     return h + "</aside>";

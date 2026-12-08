@@ -81,7 +81,7 @@ body { font-family: var(--sx-body); color: var(--sx-text); background: var(--col
 /* ── browse ───────────────────────────────────────────────────── */
 .sx-browse__top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
 .sx-search { margin: 8px 0 16px; max-width: 480px; }
-input[type="text"], input[type="search"], input[type="email"], input[type="tel"], input[type="number"], select { font: 400 16px var(--sx-body); color: var(--sx-text); background: #fff; border: 2px solid var(--sx-border-hover); border-radius: 12px; padding: 9px 12px; width: 100%; min-height: 44px; }
+input[type="text"], input[type="search"], input[type="email"], input[type="tel"], input[type="number"], input[type="date"], select { font: 400 16px var(--sx-body); color: var(--sx-text); background: #fff; border: 2px solid var(--sx-border-hover); border-radius: 12px; padding: 9px 12px; width: 100%; min-height: 44px; }
 input:focus, select:focus { border-color: var(--sx-accent); }
 .sx-cat { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); display: grid; margin-top: 12px; }
 .sx-prod .sf-card__body { padding: 20px; display: flex; flex-direction: column; gap: 8px; height: 100%; }
