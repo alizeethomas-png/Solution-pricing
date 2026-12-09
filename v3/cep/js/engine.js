@@ -232,7 +232,7 @@
 
   /* ── consolidated estimate (R07-R10) ──────────────────────────
      sel: { ed, seats, billing, accepted:{modId:qty}, actions, region,
-            currency, goals, showServices } */
+            currency, goals, showServices, successPlan } */
   function estimate(sel) {
     var e = suiteEd(sel.ed, sel.industry, sel.cloud) || ed(sel.ed);
     var seats = Math.max(0, sel.seats || 0);
@@ -251,7 +251,7 @@
     if (sel.billing === "monthly" && e.billing.indexOf("monthly") < 0) notes.push(e.name + " is billed annually only, so annual billing is used.");
     var seatWarn = e.maxSeats && seats > e.maxSeats ? e.maxSeatsNote : null;
 
-    push({ id: "ed", cat: "software", label: e.name, qty: seats, unitLabel: "users (seats)", unit: e.unit, unitPrice: e.price,
+    push({ id: "ed", cat: "software", label: e.name, qty: seats, unitLabel: "users seats", unit: e.unit, unitPrice: e.price,
       amount: priceable ? e.price * seats * 12 : null, status: priceable ? e.status : "unpriced", note: priceable ? billNote : unpricedWhy, warn: seatWarn });
     if (!priceable) partial = true;
 
@@ -278,7 +278,7 @@
       var unitPrice = modUnitPrice(m, e, sel.industry);
       var amt = null, qtyLabel = "", unitLabel = m.unit;
       if (m.status === "unpriced" || unitPrice === null) { amt = null; partial = true; }
-      else if (m.unit === "user/mo") { amt = unitPrice * q * 12; qtyLabel = "users (seats)"; unitLabel = "user/mo"; }
+      else if (m.unit === "user/mo") { amt = unitPrice * q * 12; qtyLabel = "users seats"; unitLabel = "user/mo"; }
       else if (m.unit === "1K profiles/yr") { amt = unitPrice * q; qtyLabel = "K profiles"; }
       else if (m.unit === "org/mo") { amt = unitPrice * 12; qtyLabel = "org"; }
       if (!priceable) { amt = null; partial = true; }
@@ -287,6 +287,21 @@
         amount: amt, status: priceable ? m.status : "unpriced",
         note: m.status === "unpriced" ? "No public price. Talk to Sales." : (m.status === "from" ? "Starting price; final price depends on scope." : (priceable ? "" : unpricedWhy)) });
     });
+
+    var spId = sel.successPlan || "standard";
+    var plans = FX.successPlans || [];
+    var sp = null, spi;
+    for (spi = 0; spi < plans.length; spi++) { if (plans[spi].id === spId) { sp = plans[spi]; break; } }
+    if (sp) {
+      var spPrice = sp.pricePerUserMo || 0;
+      var spAmt = spPrice <= 0 ? 0 : (priceable ? spPrice * seats * 12 : null);
+      if (spPrice > 0 && !priceable) partial = true;
+      push({ id: "success", cat: "software", label: sp.name, qty: spPrice > 0 ? seats : 0,
+        unitLabel: spPrice > 0 ? "users seats" : "", unit: "user/mo", unitPrice: spPrice > 0 ? spPrice : 0,
+        amount: spAmt, included: spPrice <= 0,
+        status: spPrice <= 0 ? "included" : (priceable ? "illustrative" : "unpriced"),
+        note: spPrice <= 0 ? (sp.includedNote || "Included") : "" });
+    }
 
     // consumption
     var cc = null;

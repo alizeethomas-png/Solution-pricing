@@ -238,15 +238,19 @@
     ],
 
     /* Success Plans copy from salesforce.com (screenshot, 2026-12-01).
-       No public list prices in that source; Standard is included in all licenses. */
+       Standard is included in all licenses ($0). Premier and Signature have
+       no public list prices in that source — edit pricePerUserMo here only;
+       the Customize table, estimate lines, and running estimate all read it. */
     successPlans: [
       { id: "standard", name: "Standard Success Plan",
+        pricePerUserMo: 0,
         includedNote: "Included in all licenses",
         features: [
           "Access to Knowledge Articles, documentation, and Trailhead",
           "Global Trailblazer Community"
         ] },
       { id: "premier", name: "Premier Success Plan",
+        pricePerUserMo: 30,
         includedNote: "Included with Core, Advanced, and Max licenses",
         features: [
           "Expert guidance and product education",
@@ -254,6 +258,7 @@
           "Access to 24/7 support for business-stopping issues"
         ] },
       { id: "signature", name: "Signature Success Plan",
+        pricePerUserMo: 75,
         includedNote: "Contact your account executive",
         features: [
           "Designated Customer Success Manager",

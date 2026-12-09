@@ -15,7 +15,7 @@
     return {
       v: 1, session: newSession(), participant: "", variant: "guided",
       ctx: { industry: null, size: null, region: "na", cloud: "crm", goals: [], freeText: "", suggested: [], skipped: false },
-      view: { period: "mo", audience: "new", audienceDone: false, featAll: false, indAll: false },
+      view: { period: "mo", audience: "new", audienceDone: false, featAll: false, spFeatAll: false, indAll: false },
       me: { signedIn: false, email: "", name: "" }, pendingGate: null,
       pub: { ed: null, seats: null, billing: "monthly", accepted: {}, declined: {}, actions: 0, currency: "USD", model: "prepurchase", successPlan: "standard", saved: [], compare: [], next: null, lastRoute: "#/explore", browseProduct: "all" },
       trial: { state: null, tasks: [], kind: null },
@@ -379,7 +379,7 @@
     CEP.pruneAccepted(S.pub.ed);
     return { ed: S.pub.ed, seats: S.pub.seats || (sz ? sz.seats : 10), billing: S.pub.billing, accepted: S.pub.accepted,
       actions: S.pub.actions, region: S.ctx.region, currency: S.pub.currency, goals: S.ctx.goals, showServices: S.rs.showServices,
-      industry: S.ctx.industry, cloud: S.ctx.cloud };
+      industry: S.ctx.industry, cloud: S.ctx.cloud, successPlan: S.pub.successPlan || "standard" };
   };
   CEP.viewEd = function (id) {
     if (!id) return null;
@@ -405,7 +405,8 @@
     if (sz) ctx.push(sz.range); if (rg) ctx.push(rg.name);
     var onOptions = CEP.route() === "/recommend";
     var onCustomize = CEP.route() === "/estimate";
-    var likeOptions = onOptions || onCustomize;
+    var onNext = CEP.route() === "/next";
+    var likeOptions = onOptions || onCustomize || onNext;
     var stChip = "";
     if (est && !ent && !(likeOptions && est.status === "illustrative")) stChip = CEP.status(est.status);
     var h = '<aside class="sx-cv" aria-label="Your plan summary"><div class="sx-cv__head"><h2 class="sx-cv__title">Running estimate</h2>' + stChip + "</div>";
@@ -439,11 +440,6 @@
         if (likeOptions) qtyLab = qtyLab.replace(/\s*\((seats|seat)\)/gi, " $1").replace(/\s+/g, " ").trim();
         h += '<li class="sx-ln"><span class="sx-ln__t"><span class="sx-ln__n">' + esc(l.label) + "</span>" + (l.qty ? '<span class="sx-ln__s">' + E.num(l.qty) + " " + esc(qtyLab) + "</span>" : "") + "</span>" + CEP.amt(l) + "</li>";
       });
-      if (onCustomize && FX.successPlans) {
-        var spId = S.pub.successPlan || "standard";
-        var sp = FX.successPlans.filter(function (p) { return p.id === spId; })[0] || FX.successPlans[0];
-        if (sp) h += '<li class="sx-ln"><span class="sx-ln__t"><span class="sx-ln__n">' + esc(sp.name) + "</span></span>" + CEP.amt({ included: true, amount: 0 }) + "</li>";
-      }
       h += "</ul>";
       h += '<div class="sx-cost"><div class="sx-cost__r"><span>' + (est.partial ? "Known subtotal" : "Estimated total") + '</span><strong>' + (est.priceable ? CEP.p(est.knownAnnual) : "—") + '</strong></div><div class="sx-cost__n">' + (est.priceable ? CEP.billNote(est.edition.billing.indexOf("monthly") >= 0 && CEP.S.pub.billing === "monthly") + (CEP.isMo() ? " · " + E.money(est.knownAnnual) + "/yr" : " · about " + E.money(est.monthly) + "/mo") + ". " : "") + CEP.partialWhy(est) + "Services shown separately.</div></div>";
     } else {
@@ -455,6 +451,8 @@
       h += '<button type="button" class="sf-cta sf-cta--primary sf-cta--medium" data-act="toCustomize">Customize</button>';
     } else if (onCustomize) {
       h += '<button type="button" class="sf-cta sf-cta--primary sf-cta--medium" data-act="toNextSteps">Next steps</button>';
+    } else if (onNext) {
+      h += '<button type="button" class="sf-cta sf-cta--primary sf-cta--medium" data-act="gate" data-g="trial">Start free trial</button>';
     }
     h += "</div></aside>";
     return h;
