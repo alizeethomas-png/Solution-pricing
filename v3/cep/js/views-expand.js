@@ -90,7 +90,7 @@
     return '<p class="cep-rate">Your rate <span>' + esc(val) + "</span></p>";
   }
   function licensePrice(l, qty) {
-    if (l.included) return '<div class="cep-addon-p"><strong>Included</strong></div>';
+    if (l.included) return '<div class="cep-addon-p cep-addon-p--inc"><strong>Included</strong></div>';
     if (l.rate == null) return "";
     var n = qty || 0;
     var unit = CEP.uv(l.rate, false);
@@ -101,10 +101,8 @@
   function specialistBtn() {
     return '<div class="sx-mod__a"><button type="button" class="sf-cta sf-cta--primary sf-cta--small" data-act="acctTeam" data-k="seats" data-code="contract">Contact specialist</button></div>';
   }
-  function creditPrice(packs) {
-    if (!packs) return '<div class="cep-addon-p cep-addon-p--empty"><strong>—</strong><span>per ' + periodWords() + "</span></div>";
-    return '<div class="cep-addon-p"><strong>' + E.money(CEP.uv(packs * CR.packPrice, false)) + "</strong><span>per " + periodWords() + "</span></div>";
-  }
+  function prodIcon(n) { return '<img class="sx-gico" src="assets/product-icons/' + n + '.svg" alt="" width="28" height="28" />'; }
+  var LIC_ICO = { sales_adv: "sales", svc_core: "service", slack: "slack" };
   /* Proration made visible: the amount due now covers only the days left in the term, not a month. */
   function monthsLeft(l) { return (Math.round(l.remDays / l.termDays * 12 * 10) / 10).toFixed(1); }
   function prorateWhy(l) { return "for the " + l.remDays + " days (about " + monthsLeft(l) + " months) left, at " + E.money(l.rate) + "/user/mo"; }
@@ -159,19 +157,13 @@
     }
     if (c.step === "review") c.step = "edit";
     if (!c.effective || c.effective < FX.meta.today) c.effective = FX.meta.today; // a start date never sits in the past
-    var q = quote(), pos = E.creditPosition(f), days = E.daysInclusive(FX.meta.today, AC.termEnd);
+    var q = quote(), pos = E.creditPosition(f);
     CEP.track("footprint_viewed", { role: a.role });
     var h = acctBar() + CEP.crumbs(ACCT_STEPS, 0);
     if (a.lastOrder && q.empty) h += CEP.note("ok", "Your order " + esc(a.lastOrder.id) + " was placed. You can start another one below.");
     if (f.stale) h += CEP.note("w", "<strong>Your account data may be out of date</strong> (last synced 3 days ago). Ordering is paused until you refresh. <button class=\"sx-link\" data-act=\"refreshAcct\">Refresh account data</button>");
     if (a.role === "admin") h += CEP.note("", "<strong>You can prepare this order but not place it.</strong> " + esc(AC.users.buyer.name) + " is the authorized buyer. When you’re ready, send it to them for approval.");
     h += '<h1 class="sx-h2">Expand your Salesforce</h1>';
-    h += '<p class="sx-sub">Add seats, top up Flex Credits, or both in one order. Contract ' + contractLink() + " runs to " + E.fmtDate(AC.termEnd) + " (" + days + " days left).</p>";
-    var startTip = "Prorated from this date, to " + E.fmtDate(AC.termEnd) + ". Renewal pricing is set when you renew.";
-    h += '<div class="cep-startdate">' +
-      '<div class="cep-startdate__row"><div class="cep-inline"><label class="sx-lbl" for="seff">Seats start on</label>' + CEP.infoTip("Seats start on", startTip) + "</div>" +
-      '<input id="seff" type="date" min="' + FX.meta.today + '" max="' + AC.termEnd + '" value="' + c.effective + '" data-in="seff" /></div>' +
-      '<p class="cep-startdate__prorate">Prorated to ' + E.fmtDate(AC.termEnd) + "</p></div>";
 
     var main = seatsSection(q) + creditsSection(q, pos) + newProductBlock();
     var summary = summaryCard(q);
@@ -188,9 +180,13 @@
 
   function seatsSection(q) {
     var c = cart();
-    var h = '<section class="cep-xsec cep-xsec--flush" id="seats" aria-labelledby="seats-h"><div class="cep-xsec-head"><h2 class="sx-h3" id="seats-h" style="margin:0">Add seats to your products</h2>' +
-      '<div class="cep-est-period">' + CEP.segPeriodToggle("pt-acct") + "</div></div>" +
-      '<div class="cep-addons sx-mods">';
+    var h = '<section class="cep-xsec cep-xsec--flush" id="seats" aria-labelledby="seats-h"><h2 class="sx-h3" id="seats-h">Add seats to your products</h2>';
+    h += '<div class="cep-seat-ctl">' +
+      '<div class="cep-startdate"><div class="cep-startdate__row"><label class="sx-lbl" for="seff">Seats start on</label>' +
+      '<input id="seff" type="date" min="' + FX.meta.today + '" max="' + AC.termEnd + '" value="' + c.effective + '" data-in="seff" /></div></div>' +
+      CEP.segPeriodToggle("pt-acct") +
+      "</div>";
+    h += '<div class="cep-addons sx-mods">';
     AC.licenses.forEach(function (l) {
       var qty = c.seats[l.id] || 0;
       var extra = [];
@@ -202,7 +198,8 @@
       } else {
         act = specialistBtn();
       }
-      h += '<div class="sx-mod' + (qty > 0 ? " is-on" : "") + '"><div class="sx-mod__t"><div class="cep-addon-h"><strong>' + esc(l.name) + "</strong></div>" +
+      var ico = LIC_ICO[l.id] ? prodIcon(LIC_ICO[l.id]) : "";
+      h += '<div class="sx-mod' + (l.included ? " cep-addon--inc" : "") + (qty > 0 ? " is-on" : "") + '"><div class="sx-mod__t"><div class="cep-addon-h">' + ico + "<strong>" + esc(l.name) + "</strong></div>" +
         yoursLine(l) + '<p class="cep-inuse">' + l.used + " of " + l.qty + " seats in use</p>" +
         (extra.length ? '<span class="sx-mod__d">' + extra.join(". ") + "</span>" : "") + act + "</div>" + licensePrice(l, qty) + "</div>";
     });
@@ -226,27 +223,26 @@
   function creditsSection(q, pos) {
     var c = cart(), p = q.plan;
     CEP.track("credit_balance_viewed", { known: pos.known });
-    var h = '<section class="cep-xsec cep-xsec--flush cep-xsec--credits" id="credits" aria-labelledby="credits-h"><div class="cep-row-between"><h2 class="sx-h3" id="credits-h" style="margin:0">Top up Flex Credits</h2><span class="sx-tagline">One-time · valid to ' + E.fmtDate(CR.expiry) + "</span></div>";
+    var h = '<section class="cep-xsec cep-xsec--flush cep-xsec--credits" id="credits" aria-labelledby="credits-h"><h2 class="sx-h3" id="credits-h">Top up Flex Credits</h2>';
     if (!pos.known) {
       h += CEP.note("w", "<strong>We can’t load your Digital Wallet balance right now.</strong> Without it we can’t check what you already have, so credit top-ups are paused. You can still add seats. <button class=\"sx-link\" data-act=\"acctTeam\" data-k=\"credits\" data-code=\"nowallet\">Ask your account team</button>");
     } else {
-      h += '<div class="cep-meter" role="img" aria-label="' + E.credits(pos.used) + " of " + E.credits(pos.total) + ' credits used this term"><i style="width:' + Math.round(pos.usedPct * 100) + '%"></i></div>';
-      h += '<div class="cep-kpis">' + kpi(E.credits(pos.available), "available now") + kpi(E.credits(pos.avgBurn) + "/mo", "average use, last 3 months") + kpi(E.fmtDate(pos.runout), "estimated run-out") + "</div>";
+      h += '<div class="sx-cb cep-credsum">';
+      h += '<p class="cep-avail"><strong>' + E.credits(pos.available) + "</strong> available now</p>";
       h += '<p class="cep-shortfall" role="status">' + CEP.ic.warn + "<span><strong>" + E.credits(pos.shortfall) + "</strong> short before " + E.fmtDate(AC.termEnd) + "</span></p>";
       h += '<details class="sx-det cep-count-det"><summary>How we counted your credits</summary><ul><li>This term: ' + E.credits(pos.included) + " included + " + E.credits(pos.purchased) + " pre-purchased = " + E.credits(pos.total) + ".</li><li>" + esc(CR.includedNote) + "</li><li>Used " + E.credits(pos.used) + " through " + E.fmtDate(CR.usedThrough) + ". Monthly: " + CR.burn.map(function (b) { return b.m + " " + E.credits(b.v); }).join(", ") + ".</li></ul></details>";
+      h += "</div>";
     }
-    // how many
     var sugg = p.suggestedPacks;
     var amounts = [1, 3, 5, 10];
     if (pos.known && sugg > 0 && amounts.indexOf(sugg) < 0) amounts.push(sugg);
     amounts.sort(function (a, b) { return a - b; });
-    var packTip = "List " + E.money(CR.listPackPrice) + " · Your rate " + E.money(CR.packPrice) + " per 100K pack ($0.005 per credit). Unused credits expire on " + E.fmtDate(CR.expiry) + ".";
-    h += '<div class="cep-need"><div class="cep-need__main"><h3 class="sx-h4">How many credits do you need?</h3>';
-    h += '<div class="cep-tiles cep-picks" role="group" aria-label="Choose an amount">';
+    h += '<h3 class="sx-h4">How many credits do you need?</h3>';
+    h += '<p class="sx-lbl cep-cred-sub">Buy credit package</p>';
+    h += '<div class="cep-tiles cep-tiles--credits" role="group" aria-label="Choose an amount">';
     amounts.forEach(function (n) { h += pick(n, !!(pos.known && sugg > 0 && n === sugg)); });
     h += "</div>";
-    h += '<div class="sx-row cep-packrow"><div class="cep-inline"><label class="sx-lbl" for="packs">Or set packs of 100K</label>' + CEP.infoTip("packs of 100K", packTip) + CEP.stepper("packs", c.packs, "packs of 100K", { hideUnit: true, min: 0 }) + "</div></div></div>";
-    h += '<div class="cep-need__price">' + creditPrice(c.packs) + "</div></div>";
+    h += '<div class="cep-packrow"><label class="sx-lbl" for="packs">Buy set packs of 100k</label>' + CEP.stepper("packs", c.packs, "packs of 100K", { hideUnit: true, min: 0 }) + "</div>";
     // optional calculator
     h += '<details class="sx-det cep-calc-det"' + (c.calcOpened ? " open" : "") + '><summary>Not sure how many credits you need?</summary><div class="cep-calc-cta"><p>Estimate with <a href="' + FX.links.flexCalculator + '" target="_blank" rel="noopener noreferrer" data-act="openCalc" data-allow-disabled>Flex Credit Pricing Calculator ' + CEP.ic.ext + '</a></p><p class="sx-fine">Opens salesforce.com in a new tab. It’s a public planning tool: it can’t see your balance or contract, and nothing comes back automatically. This page keeps your order.</p></div>';
     if (c.calcOpened) {
@@ -264,7 +260,6 @@
     return h + "</section>";
   }
   function byId(l, id) { return l.filter(function (x) { return x.id === id; })[0] || l[0]; }
-  function kpi(v, l) { return '<div class="cep-kpi"><strong>' + esc(v) + "</strong><span>" + esc(l) + "</span></div>"; }
   function pick(n, rec) {
     var on = cart().packs === n;
     var amt = E.credits(n * CR.packCredits);
@@ -323,12 +318,21 @@
   function summaryCard(q) {
     var s = S(), c = cart();
     var h = '<aside class="sx-cv cep-order" aria-label="Your order"><div class="sx-cv__head"><h2 class="sx-cv__title">Your order</h2>' + (!q.empty && !q.ok ? '<span class="sx-chip is-sub">Needs attention</span>' : "") + "</div>";
-    if (q.empty) h += '<p class="sx-cv__empty">Nothing added yet. Add seats, Flex Credits, or both.</p><div class="sx-btnrow"><a class="sx-link" href="#/account/seats">Add seats</a><a class="sx-link" href="#/account/credits">Add credits</a></div>';
-    else {
+    h += '<div class="cep-rail-h"><span>Added seats</span><a class="cep-rail-edit" href="#/account/seats" data-act="jumpAcct" data-id="seats" aria-label="Edit added seats"><i class="icon icon--edit" aria-hidden="true"></i></a></div>';
+    if (q.seatLines.length) {
       h += '<ul class="sx-lines">';
       q.seatLines.forEach(function (l) { h += '<li class="sx-ln"><span class="sx-ln__t"><span class="sx-ln__n">' + esc(l.lic.name) + '</span><span class="sx-ln__s">+' + seatWord(l.qty) + " from " + E.fmtDate(l.effective) + " · " + prorateWhy(l) + '</span></span><span class="sx-amt">' + E.money(l.prorated) + "</span></li>"; });
-      if (q.packs) h += '<li class="sx-ln"><span class="sx-ln__t"><span class="sx-ln__n">Flex Credits</span><span class="sx-ln__s">' + E.credits(q.plan.buyCredits) + " (" + q.packs + " × 100K)</span></span><span class=\"sx-amt\">" + E.money(q.creditsDue) + "</span></li>";
       h += "</ul>";
+    } else {
+      h += '<p class="sx-cv__empty">Nothing has been added yet</p>';
+    }
+    h += '<div class="cep-rail-h"><span>Added credits</span><a class="cep-rail-edit" href="#/account/credits" data-act="jumpAcct" data-id="credits" aria-label="Edit added credits"><i class="icon icon--edit" aria-hidden="true"></i></a></div>';
+    if (q.packs) {
+      h += '<ul class="sx-lines"><li class="sx-ln"><span class="sx-ln__t"><span class="sx-ln__n">Flex Credits</span><span class="sx-ln__s">' + E.credits(q.plan.buyCredits) + " (" + q.packs + " × 100K)</span></span><span class=\"sx-amt\">" + E.money(CEP.uv(q.packs * CR.packPrice, false)) + "<small>" + CEP.sfx() + "</small></span></li></ul>";
+    } else {
+      h += '<p class="sx-cv__empty">No credits have been added yet</p>';
+    }
+    if (!q.empty) {
       h += '<div class="sx-cost"><div class="sx-cost__r"><span>Due on your next invoice</span><strong>' + E.money(q.dueNow) + '</strong></div><div class="sx-cost__n">One-time charges' + (q.seatLines.length ? ": seats prorated for the " + q.seatLines[0].remDays + " days (about " + monthsLeft(q.seatLines[0]) + " months) left in your term" : "") + (q.packs ? (q.seatLines.length ? ", plus credit packs" : ": credit packs") : "") + '. Excludes taxes.</div>' +
         (q.ongoingAnnual ? '<div class="sx-cost__r sx-cost__r--s" style="margin-top:8px"><span>Added ongoing cost at today’s rate</span><strong>' + CEP.p(q.ongoingAnnual) + "</strong></div>" : "") + "</div>";
       var n = q.blocks.length;
@@ -345,6 +349,10 @@
     CEP.track("topup_eligibility_checked", { ok: q.ok, blocks: q.blocks.map(function (b) { return b.code; }) });
     return h + "</aside>";
   }
+  A.jumpAcct = function (el) {
+    var id = el.getAttribute("data-id") === "credits" ? "credits" : "seats";
+    CEP.go("#/account/" + id);
+  };
   A.requestApproval = function () { cart().requestSent = true; CEP.track("order_blocked_mock", { kind: "combined", reason: "unauthorized", routed: "approval" }); CEP.save(); CEP.render(); };
   A.review = function () { cart().step = "review"; cart().error = false; CEP.track("order_reviewed_mock", { seats: Object.keys(cart().seats).length, packs: cart().packs }); CEP.save(); CEP.go("#/account/review"); };
 
