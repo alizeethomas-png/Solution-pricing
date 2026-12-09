@@ -227,12 +227,12 @@
     if (!pos.known) {
       h += CEP.note("w", "<strong>We can’t load your Digital Wallet balance right now.</strong> Without it we can’t check what you already have, so credit top-ups are paused. You can still add seats. <button class=\"sx-link\" data-act=\"acctTeam\" data-k=\"credits\" data-code=\"nowallet\">Ask your account team</button>");
     } else {
+      h += '<div class="sx-cb cep-credsum">';
       h += '<div class="cep-kpis">' +
         kpi(E.credits(pos.available), "credits available now") +
         kpi(E.credits(pos.avgBurn) + "/mo", "average use over the last three months") +
         kpi(E.fmtDate(pos.runout), "estimated run-out") +
         "</div>";
-      h += '<div class="sx-cb cep-credsum">';
       h += '<p class="cep-shortfall" role="status">' + CEP.ic.warn + "<span><strong>" + E.credits(pos.shortfall) + "</strong> short before " + E.fmtDate(AC.termEnd) + "</span></p>";
       h += '<details class="sx-det cep-count-det"><summary>How we counted your credits</summary><ul><li>This term: ' + E.credits(pos.included) + " included + " + E.credits(pos.purchased) + " pre-purchased = " + E.credits(pos.total) + ".</li><li>" + esc(CR.includedNote) + "</li><li>Used " + E.credits(pos.used) + " through " + E.fmtDate(CR.usedThrough) + ". Monthly: " + CR.burn.map(function (b) { return b.m + " " + E.credits(b.v); }).join(", ") + ".</li></ul></details>";
       h += "</div>";

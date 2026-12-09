@@ -1964,6 +1964,9 @@ input[type="password"]:focus { border-color: var(--sx-accent); }
 }
 .cep-need .cep-packrow { margin: 0; align-items: center; }
 .cep-credsum.sx-cb {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-content-md, 16px);
   margin-top: var(--space-content-sm, 12px);
   margin-bottom: var(--space-content-lg, 24px);
   padding: var(--space-content-md, 16px);
@@ -1971,10 +1974,19 @@ input[type="password"]:focus { border-color: var(--sx-accent); }
   border: 1px solid var(--color-neutral-90, #E5E5E5);
   border-radius: 12px;
   box-shadow: none;
+  cursor: default;
 }
 .cep-credsum.sx-cb:hover {
-  box-shadow: none;
   background: var(--color-background-1, #FFFFFF);
+  border-color: var(--color-neutral-90, #E5E5E5);
+  box-shadow: none;
+}
+.cep-credsum .cep-kpis {
+  margin: 0;
+}
+.cep-credsum .cep-shortfall,
+.cep-credsum .cep-count-det {
+  margin: 0;
 }
 .cep-avail {
   margin: 0;
