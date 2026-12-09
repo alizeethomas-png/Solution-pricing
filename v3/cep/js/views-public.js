@@ -88,8 +88,8 @@
 
   /* ═════════ GATEWAY · CUSTOMER OR PROSPECT (not a flow step) ═════════
      Shown every time the prototype is entered from the homepage, and
-     whenever the user navigates back to it. “I’m new to Salesforce” is
-     selected by default. Prospect continues at #/explore; Customer
+     whenever the user navigates back to it. Neither card is selected
+     until the person chooses. Prospect continues at #/explore; Customer
      opens the Trailblazer sign-in modal, then #/account. */
   var AUDIENCE = [
     { id: "new", n: "I’m new to Salesforce", icon: "target" },
@@ -118,23 +118,19 @@
   function audiencePage() {
     S().view = S().view || {};
     var cur = S().view.audience;
-    if (cur !== "new" && cur !== "existing") {
-      cur = "new";
-      S().view.audience = "new";
-      CEP.save();
-    }
+    var picked = cur === "new" || cur === "existing";
     var h = '<h1 class="sx-vh">Customer or Prospect</h1>';
     h += '<p class="cep-gateway__lead">' + esc(FX.copy.hubLead) + "</p>";
     h += '<div class="cep-tiles cep-tiles--audience" role="radiogroup" aria-label="Customer or Prospect">';
     h += AUDIENCE.map(function (o) {
-      var on = cur === o.id;
+      var on = picked && cur === o.id;
       return '<button type="button" class="sx-opt cep-aud-card' + (on ? " is-on" : "") + '" role="radio" id="aud-' + o.id + '" aria-checked="' + on + '" data-act="audience" data-v="' + o.id + '">' +
         '<i class="icon icon--' + o.icon + '" aria-hidden="true"></i>' +
         '<span class="sx-opt__n">' + esc(o.n) + "</span></button>";
     }).join("");
     h += "</div>";
-    h += audienceHow(cur);
-    h += stepNav("../index.html", "Back", "#/explore", "Continue", { act: "toAudience" });
+    if (picked) h += audienceHow(cur);
+    h += stepNav("../index.html", "Back", "#/explore", "Continue", { act: "toAudience", disabled: !picked });
     return CEP.page('<div class="cep-explore cep-gateway">' + h + "</div>");
   }
   R["/audience"] = audiencePage;
@@ -158,7 +154,7 @@
   A.toAudience = function () {
     S().view = S().view || {};
     var v = S().view.audience;
-    if (v !== "new" && v !== "existing") v = "new";
+    if (v !== "new" && v !== "existing") return;
     S().view.audience = v;
     S().view.audienceDone = true;
     CEP.track("pricing_entry", { entry: v === "existing" ? "B" : "guided", audience: v });

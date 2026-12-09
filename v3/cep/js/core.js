@@ -15,7 +15,7 @@
     return {
       v: 1, session: newSession(), participant: "", variant: "guided",
       ctx: { industry: null, size: null, region: "na", cloud: "crm", goals: [], freeText: "", suggested: [], skipped: false },
-      view: { period: "mo", audience: "new", audienceDone: false, featAll: false, spFeatAll: false, indAll: false },
+      view: { period: "mo", audience: null, audienceDone: false, featAll: false, spFeatAll: false, indAll: false },
       me: { signedIn: false, email: "", name: "" }, pendingGate: null,
       pub: { ed: null, seats: null, billing: "monthly", accepted: {}, declined: {}, actions: 0, currency: "USD", model: "prepurchase", successPlan: "standard", saved: [], compare: [], next: null, lastRoute: "#/explore", browseProduct: "all" },
       trial: { state: null, tasks: [], kind: null },
@@ -466,7 +466,7 @@
     if (!confirm("Clear your goals and selections and start over?")) return;
     var keep = CEP.S.me && CEP.S.me.signedIn ? CEP.S.pub.saved : [];
     var f = fresh(); CEP.S.ctx = f.ctx; CEP.S.pub = f.pub; CEP.S.pub.saved = keep; CEP.S.trial = f.trial; CEP.S.hand = f.hand; CEP.save();
-    CEP.S.view = CEP.S.view || {}; CEP.S.view.audience = "new"; CEP.S.view.audienceDone = false;
+    CEP.S.view = CEP.S.view || {}; CEP.S.view.audience = null; CEP.S.view.audienceDone = false;
     CEP.track("context_changed", { reset: true }); location.hash = "#/audience"; CEP.render();
   };
 
@@ -516,7 +516,6 @@
     }
     if ((path === "/audience" || path === "/") && path !== lastPath) {
       CEP.S.view = CEP.S.view || {};
-      CEP.S.view.audience = "new";
       CEP.S.view.audienceDone = false;
       CEP.save();
     }
@@ -633,13 +632,30 @@
     return CEP.page('<h1 class="sx-h2">We couldn’t find that page</h1><p class="sx-sub">Your selections are saved.</p><a class="sf-cta sf-cta--primary sf-cta--medium" href="#/">Go to pricing</a>', { narrow: true });
   };
 
+  function wantsFreshStart() {
+    try { return /(?:^|[?&])fresh=1(?:&|$)/.test(location.search || ""); } catch (e) { return false; }
+  }
+  function wipeBrowserState() {
+    CEP.reset();
+    try { sessionStorage.removeItem("cep.piper.state"); } catch (e) { /* */ }
+    try {
+      var i, k;
+      for (i = localStorage.length - 1; i >= 0; i--) {
+        k = localStorage.key(i);
+        if (k && k.indexOf(ACCT_PREFIX) === 0) localStorage.removeItem(k);
+      }
+    } catch (e) { /* */ }
+  }
   CEP.boot = function () {
+    if (wantsFreshStart()) {
+      wipeBrowserState();
+      try { history.replaceState(null, "", (location.pathname || "") + "#/audience"); } catch (e) { /* */ }
+    }
     var h = location.hash;
     CEP.S.view = CEP.S.view || {};
     var committed = !!(CEP.S.view.audienceDone && (CEP.S.view.audience === "new" || CEP.S.view.audience === "existing"));
     var flowHash = /^#\/(explore|recommend|estimate|next|account|start|try)(\/|$)/.test(h);
     if (!h || h === "#" || h === "#/" || (flowHash && !committed)) {
-      CEP.S.view.audience = "new";
       CEP.S.view.audienceDone = false;
       CEP.save();
       history.replaceState(null, "", (location.pathname || "") + (location.search || "") + "#/audience");
