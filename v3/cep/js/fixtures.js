@@ -40,7 +40,7 @@
 
     regions: [
       { id: "na", name: "North America", priced: true, currencies: ["USD"] },
-      { id: "emea", name: "Europe, Middle East & Africa", priced: false, currencies: ["EUR", "GBP"] },
+      { id: "emea", name: "EMEA", priced: false, currencies: ["EUR", "GBP"] },
       { id: "apac", name: "Asia Pacific", priced: false, currencies: ["JPY", "AUD"] },
       { id: "latam", name: "Latin America", priced: false, currencies: ["USD"], ineligible: ["st"] }
     ],
